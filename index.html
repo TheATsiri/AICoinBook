@@ -34,7 +34,21 @@
       <div class="auth-panel"><a class="brand auth-brand" href="#home"><span class="brand-mark">c</span><span>coinbook<span class="brand-period">.</span></span></a><div class="auth-eyebrow">ΚΑΛΩΣ ΗΡΘΕΣ ΣΤΗΝ ΚΟΙΝΟΤΗΤΑ</div><h1 id="auth-title">Οι συλλογές<br />φέρνουν κοντά.</h1><p class="auth-description">Μοιράσου όσα αγαπάς με ανθρώπους που βλέπουν την ίδια ιστορία σε κάθε νόμισμα.</p>
         <form id="auth-form" class="auth-form"><label class="auth-name-field" hidden>Το όνομά σου<input name="display_name" type="text" autocomplete="name" maxlength="60" placeholder="π.χ. Αλέξανδρος Νικολάου" /></label><label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com" /></label><label>Κωδικός πρόσβασης<input name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128" placeholder="Τουλάχιστον 12 χαρακτήρες" /></label><div class="auth-error" id="auth-error" role="alert"></div><button class="auth-submit" type="submit" id="auth-submit">Σύνδεση <span>→</span></button></form>
         <div id="auth-feedback" class="auth-feedback" role="status" hidden></div><div id="auth-help" class="auth-help"><button type="button" id="forgot-password">Ξέχασες τον κωδικό;</button><button type="button" id="resend-verification">Επαναποστολή επιβεβαίωσης email</button></div>
-        <div class="auth-switch" id="auth-switch">Δεν έχεις λογαριασμό; <button type="button" id="auth-toggle">Δημιούργησε λογαριασμό</button></div><div class="auth-footnote">Ασφαλής σύνδεση · Η συλλογή σου, ο δικός σου χώρος</div>
+        <div class="auth-switch" id="auth-switch">Δεν έχεις λογαριασμό; <button type="button" id="auth-toggle">Δημιούργησε λογαριασμό</button></div>
+        <div id="email-code-login" hidden>
+          <form id="email-code-form" class="auth-form">
+            <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com" /></label>
+            <label id="email-code-field" hidden>Κωδικός επιβεβαίωσης<input name="code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" /></label>
+            <div class="auth-error" id="email-code-error" role="alert"></div>
+            <div class="auth-feedback" id="email-code-status" role="status" hidden></div>
+            <button class="auth-submit" type="submit">Στείλε μου κωδικό</button>
+          </form>
+          <div class="auth-help" id="email-code-actions" hidden>
+            <button type="button" id="email-code-resend">Στείλε νέο κωδικό</button>
+            <button type="button" id="email-code-change">Χρήση άλλου email</button>
+          </div>
+        </div>
+        <div class="auth-footnote">Ασφαλής σύνδεση · Η συλλογή σου, ο δικός σου χώρος</div>
       </div>
     </section>
     <div class="app-shell" id="app-shell">

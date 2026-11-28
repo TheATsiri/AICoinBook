@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: coinbook-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: web-intergration
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: COINBOOK_CLOUD_MODE
+        value: "1"
+      - key: COINBOOK_HOST
+        value: "0.0.0.0"
+      - key: COINBOOK_DATABASE_URL
+        sync: false
+      - key: COINBOOK_SUPABASE_URL
+        sync: false
+      - key: COINBOOK_SUPABASE_SECRET_KEY
+        sync: false
+      - key: COINBOOK_EDGE_SECRET
+        sync: false

@@ -431,10 +431,64 @@ async function api(path, options = {}) {
   } catch {
     throw new Error('Δεν υπάρχει σύνδεση με τον server του Coinbook. Έλεγξε ότι τρέχει και ανανέωσε τη σελίδα.');
   }
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'Παρουσιάστηκε σφάλμα.');
   return data;
 }
+
+const emailCodeForm = document.querySelector('#email-code-form');
+const emailCodeInput = emailCodeForm.elements.code;
+const emailCodeSubmit = emailCodeForm.querySelector('[type="submit"]');
+const emailCodeResend = document.querySelector('#email-code-resend');
+const emailCodeChange = document.querySelector('#email-code-change');
+const emailCodeStatus = document.querySelector('#email-code-status');
+const emailCodeError = document.querySelector('#email-code-error');
+
+function showEmailCodeStep(verify) {
+  document.querySelector('#email-code-field').hidden = !verify;
+  document.querySelector('#email-code-actions').hidden = !verify;
+  emailCodeForm.elements.email.readOnly = verify;
+  emailCodeInput.required = verify;
+  emailCodeInput.value = '';
+  emailCodeSubmit.textContent = verify ? 'Επιβεβαίωση και σύνδεση' : 'Στείλε μου κωδικό';
+  emailCodeStatus.textContent = verify ? 'Έλεγξε το email σου για τον εξαψήφιο κωδικό.' : '';
+  emailCodeStatus.hidden = !verify;
+  emailCodeError.textContent = '';
+}
+
+async function submitEmailCode(verify) {
+  const controls = [emailCodeSubmit, emailCodeResend, emailCodeChange];
+  if (emailCodeSubmit.disabled) return;
+  controls.forEach(control => { control.disabled = true; });
+  emailCodeError.textContent = '';
+  const body = { email: emailCodeForm.elements.email.value.trim() };
+  if (verify) body.code = emailCodeInput.value;
+  try {
+    const result = await api(verify ? '/api/auth/verify' : '/api/auth/code', {
+      method: 'POST', body: JSON.stringify(body),
+    });
+    if (verify) {
+      await enterApp(result.user);
+    } else {
+      showEmailCodeStep(true);
+      emailCodeInput.focus();
+    }
+  } catch (error) {
+    emailCodeError.textContent = error.message;
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+  }
+}
+
+emailCodeForm.addEventListener('submit', event => {
+  event.preventDefault();
+  submitEmailCode(emailCodeInput.required);
+});
+emailCodeResend.addEventListener('click', () => submitEmailCode(false));
+emailCodeChange.addEventListener('click', () => {
+  showEmailCodeStep(false);
+  emailCodeForm.elements.email.focus();
+});
 
 document.querySelector('#auth-toggle').addEventListener('click', () => setAuthMode('register'));
 document.querySelector('#auth-form').addEventListener('submit', async event => {
@@ -1721,6 +1775,11 @@ document.querySelector('#logout-button').addEventListener('click', async () => {
     document.querySelector('#auth-gate').hidden = false;
     document.querySelector('#auth-form').reset();
     setAuthMode('login');
+    if (!document.querySelector('#email-code-login').hidden) {
+      document.querySelector('#auth-help').hidden = true;
+      emailCodeForm.reset();
+      showEmailCodeStep(false);
+    }
     currentUser = null;
   } catch (error) { notify(error.message); }
 });
@@ -2321,12 +2380,20 @@ document.querySelector('#profile-button').addEventListener('click', event => {
 
 (async function initialize() {
   const invited = new URLSearchParams(window.location.search).get('invite') === '1';
+  const config = await api('/api/auth/config').catch(() => null);
+  if (config?.emailCode) {
+    for (const selector of ['#auth-form', '#auth-help', '#auth-switch']) {
+      document.querySelector(selector).hidden = true;
+    }
+    document.querySelector('#email-code-login').hidden = false;
+    showEmailCodeStep(false);
+  }
   try {
     const { user } = await api('/api/me');
     await enterApp(user);
   } catch {
     document.querySelector('#auth-gate').hidden = false;
     document.querySelector('#app-shell').classList.remove('authenticated');
-    if (invited) setAuthMode('register');
+    if (invited && !config?.emailCode) setAuthMode('register');
   }
 })();

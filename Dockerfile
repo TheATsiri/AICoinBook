@@ -7,7 +7,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
-COPY server.py index.html app.js *.css account-action.html account-action.js migrate_sqlite_to_postgres.py backup_coinbook.py restore_coinbook.py ./
+COPY server.py supabase_services.py index.html app.js *.css account-action.html account-action.js migrate_sqlite_to_postgres.py backup_coinbook.py restore_coinbook.py ./
 RUN mkdir -p /app/coinbook_media && useradd --create-home --uid 10001 coinbook \
     && chown -R coinbook:coinbook /app
 

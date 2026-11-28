@@ -8,3 +8,8 @@ coinbook_media/
 .env
 postgres-data/
 backups/
+.coinbook-local/
+.dev.vars*
+.wrangler/
+cloudflare/public/
+node_modules/

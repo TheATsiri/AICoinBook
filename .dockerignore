@@ -7,3 +7,9 @@ coinbook-migration.sqlite3*
 coinbook_media
 postgres-data
 backups
+.coinbook-local
+.dev.vars*
+.wrangler
+cloudflare/public
+node_modules
+*.dump

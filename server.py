@@ -12,6 +12,7 @@ import time
 import base64
 import binascii
 import io
+import ipaddress
 import warnings
 import smtplib
 import ssl
@@ -20,14 +21,18 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
+from uuid import UUID
 from PIL import Image, ImageOps, UnidentifiedImageError
+import supabase_services as supabase
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("COINBOOK_DB", ROOT / "coinbook.sqlite3"))
 DATABASE_URL = os.environ.get("COINBOOK_DATABASE_URL", "").strip()
 USE_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
+CLOUD_MODE = os.environ.get("COINBOOK_CLOUD_MODE") == "1"
+EDGE_SECRET = os.environ.get("COINBOOK_EDGE_SECRET", "")
 HOST = os.environ.get("COINBOOK_HOST", "127.0.0.1")
-PORT = int(os.environ.get("COINBOOK_PORT", "8000"))
+PORT = int(os.environ.get("COINBOOK_PORT", os.environ.get("PORT", "8000")))
 MODERATOR_EMAIL = os.environ.get("COINBOOK_MODERATOR_EMAIL", "").strip().lower()
 COINBOOK_PUBLIC_URL = os.environ.get("COINBOOK_PUBLIC_URL", f"http://127.0.0.1:{PORT}").rstrip("/")
 SMTP_HOST = os.environ.get("COINBOOK_SMTP_HOST", "").strip()
@@ -35,7 +40,7 @@ SMTP_PORT = int(os.environ.get("COINBOOK_SMTP_PORT", "587"))
 SMTP_USER = os.environ.get("COINBOOK_SMTP_USER", "").strip()
 SMTP_PASSWORD = os.environ.get("COINBOOK_SMTP_PASSWORD", "")
 SMTP_FROM = os.environ.get("COINBOOK_SMTP_FROM", SMTP_USER).strip()
-SESSION_TTL = 60 * 60 * 24 * 14
+SESSION_TTL = 60 * 60 * 24 * (1 if CLOUD_MODE else 14)
 PBKDF2_ROUNDS = 600_000
 MAX_BODY = 12 * 1024 * 1024
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
@@ -155,7 +160,14 @@ def connect():
             from psycopg.rows import dict_row
         except ImportError as exc:
             raise RuntimeError("Για PostgreSQL εγκατάστησε τις εξαρτήσεις του requirements.txt.") from exc
-        return PostgresConnection(psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10))
+        connection = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10)
+        if CLOUD_MODE:
+            try:
+                connection.execute("SET search_path TO coinbook_private")
+            except Exception:
+                connection.close()
+                raise
+        return PostgresConnection(connection)
     db = sqlite3.connect(DB_PATH, timeout=10)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
@@ -308,6 +320,11 @@ def init_db() -> None:
         if 4 not in applied_versions:
             db.execute("CREATE TABLE IF NOT EXISTS comment_reactions (comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at INTEGER NOT NULL, PRIMARY KEY(comment_id,user_id))")
             db.execute("INSERT INTO schema_migrations(version,name,applied_at) VALUES(4,?,?)", ("comment reactions", int(time.time())))
+        if CLOUD_MODE and 5 not in applied_versions:
+            db.execute("ALTER TABLE users ADD COLUMN auth_subject TEXT UNIQUE")
+            db.execute("CREATE UNIQUE INDEX users_normalized_email ON users (lower(email))")
+            db.execute("CREATE TABLE coinbook_imports (migration_key TEXT PRIMARY KEY, source_hash TEXT NOT NULL, imported_at BIGINT NOT NULL)")
+            db.execute("INSERT INTO schema_migrations(version,name,applied_at) VALUES(5,?,?)", ("Supabase identity mapping", int(time.time())))
         db.execute("INSERT OR IGNORE INTO profiles(user_id,created_at) SELECT id,created_at FROM users")
         db.execute("INSERT OR IGNORE INTO privacy_settings(user_id,updated_at) SELECT id,created_at FROM users")
 
@@ -317,6 +334,22 @@ def database_columns(db, table: str) -> set[str]:
         rows = db.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=?", (table,)).fetchall()
         return {row["column_name"] for row in rows}
     return {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
+
+
+def validate_cloud_configuration() -> None:
+    project = urlparse(supabase.PROJECT_URL)
+    if not USE_POSTGRES or project.scheme != "https" or not project.netloc or not supabase.SECRET_KEY.startswith("sb_secret_"):
+        raise RuntimeError("Cloud mode requires PostgreSQL, an HTTPS Supabase project URL, and a Supabase secret key.")
+
+
+def delete_media_file(filename: str) -> None:
+    if CLOUD_MODE:
+        try:
+            supabase.delete_media(filename)
+        except supabase.SupabaseError:
+            print("[Coinbook] Media cleanup failed.")
+    else:
+        (MEDIA_DIR / filename).unlink(missing_ok=True)
 
 
 def password_digest(password: str, salt: bytes) -> bytes:
@@ -452,9 +485,20 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if not origin:
             return False
+        if CLOUD_MODE:
+            return origin == self.headers.get("X-Coinbook-Origin")
         parsed = urlparse(origin)
         host = self.headers.get("Host", "")
         return parsed.netloc.lower() == host.lower() and parsed.scheme in ("http", "https")
+
+    def require_edge(self) -> bool:
+        if not CLOUD_MODE:
+            return True
+        supplied = self.headers.get("X-Coinbook-Edge", "")
+        if hmac.compare_digest(supplied.encode(), EDGE_SECRET.encode()):
+            return True
+        self.fail(404, "Δεν βρέθηκε η υπηρεσία.")
+        return False
 
     def get_user(self) -> sqlite3.Row | None:
         jar = cookies.SimpleCookie(self.headers.get("Cookie", ""))
@@ -491,17 +535,29 @@ class Handler(BaseHTTPRequestHandler):
         with connect() as db:
             db.execute("INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)", (hashlib.sha256(token.encode()).digest(), user_id, now + SESSION_TTL, now))
             db.execute("DELETE FROM sessions WHERE expires_at<=?", (now,))
-        secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
+        secure = "; Secure" if CLOUD_MODE or self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
         return f"{COOKIE_NAME}={token}; Path=/; Max-Age={SESSION_TTL}; HttpOnly; SameSite=Strict{secure}"
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
+        if path == "/health" and CLOUD_MODE:
+            try:
+                with connect() as db:
+                    ready = db.execute("SELECT 1 FROM schema_migrations WHERE version=5").fetchone()
+            except (sqlite3.Error, OSError, RuntimeError):
+                ready = None
+            self.json_response(200 if ready else 503, {"ok": bool(ready)})
+            return
+        if not self.require_edge():
+            return
         if path.startswith("/api/"):
             self.api_get(path)
         else:
             self.static_file(path)
 
     def do_POST(self) -> None:
+        if not self.require_edge():
+            return
         path = urlparse(self.path).path
         if not self.valid_origin():
             self.fail(403, "Το αίτημα προήλθε από μη έγκυρη πηγή.")
@@ -512,6 +568,8 @@ class Handler(BaseHTTPRequestHandler):
             self.fail(404, "Δεν βρέθηκε η σελίδα.")
 
     def do_DELETE(self) -> None:
+        if not self.require_edge():
+            return
         path = urlparse(self.path).path
         if not self.valid_origin():
             self.fail(403, "Το αίτημα προήλθε από μη έγκυρη πηγή.")
@@ -526,7 +584,8 @@ class Handler(BaseHTTPRequestHandler):
                     db.execute("DELETE FROM sessions WHERE token_hash=?", (digest,))
                     if session:
                         db.execute("UPDATE users SET last_seen=0 WHERE id=?", (session["user_id"],))
-            self.json_response(200, {"ok": True}, {"Set-Cookie": f"{COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"})
+            secure = "; Secure" if CLOUD_MODE else ""
+            self.json_response(200, {"ok": True}, {"Set-Cookie": f"{COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict{secure}"})
             return
         blocked_match = re.fullmatch(r"/api/blocks/(\d+)", path)
         if blocked_match:
@@ -565,12 +624,15 @@ class Handler(BaseHTTPRequestHandler):
                 for image_path in {coin["image_path"], coin["front_image_path"], coin["back_image_path"]} - {None}:
                     filename = Path(image_path).name
                     if re.fullmatch(r"[A-Za-z0-9_-]{32}\.jpg", filename):
-                        (MEDIA_DIR / filename).unlink(missing_ok=True)
+                        self.delete_media_if_unreferenced(image_path)
             self.json_response(200, {"ok": True})
             return
         self.fail(404, "Δεν βρέθηκε η σελίδα.")
 
     def api_get(self, path: str) -> None:
+        if path == "/api/auth/config":
+            self.json_response(200, {"emailCode": CLOUD_MODE})
+            return
         if path == "/api/privacy":
             user = self.require_user()
             if not user:
@@ -852,6 +914,15 @@ class Handler(BaseHTTPRequestHandler):
             data = self.read_json()
         except ValueError as exc:
             self.fail(400, str(exc))
+            return
+        if CLOUD_MODE and path in {"/api/auth/code", "/api/auth/verify"}:
+            self.email_code_auth(path, data)
+            return
+        if CLOUD_MODE and path in {
+            "/api/register", "/api/login", "/api/request-verification", "/api/request-password-reset",
+            "/api/complete-email-verification", "/api/complete-password-reset",
+        }:
+            self.fail(404, "Δεν βρέθηκε η υπηρεσία.")
             return
         if path in ("/api/register", "/api/login"):
             if self.rate_limited():
@@ -1269,7 +1340,7 @@ class Handler(BaseHTTPRequestHandler):
                         image_paths[side] = f"/media/{image_filename}"
             except (binascii.Error, ValueError) as exc:
                 for filename in image_filenames:
-                    (MEDIA_DIR / filename).unlink(missing_ok=True)
+                    delete_media_file(filename)
                 self.fail(400, str(exc) or "Η φωτογραφία δεν είναι έγκυρη.")
                 return
             now = int(time.time())
@@ -1280,7 +1351,7 @@ class Handler(BaseHTTPRequestHandler):
                     coin = db.execute("SELECT id,name,country,year,denomination,condition,collection_name,description,visibility,image_path,front_image_path,back_image_path,created_at FROM coin_items WHERE id=?", (cursor.lastrowid,)).fetchone()
             except sqlite3.Error:
                 for filename in image_filenames:
-                    (MEDIA_DIR / filename).unlink(missing_ok=True)
+                    delete_media_file(filename)
                 raise
             self.json_response(201, {"coin": dict(coin)})
             return
@@ -1326,14 +1397,14 @@ class Handler(BaseHTTPRequestHandler):
                         new_images[side] = f"/media/{self.decode_and_store_image(data[key])}"
             except (binascii.Error, ValueError) as exc:
                 for image_path in new_images.values():
-                    (MEDIA_DIR / Path(image_path).name).unlink(missing_ok=True)
+                    delete_media_file(Path(image_path).name)
                 self.fail(400, str(exc) or "Η φωτογραφία δεν είναι έγκυρη.")
                 return
             with connect() as db:
                 old = db.execute("SELECT image_path,front_image_path,back_image_path FROM coin_items WHERE id=? AND user_id=?", (coin_id,user["id"])).fetchone()
                 if not old:
                     for image_path in new_images.values():
-                        (MEDIA_DIR / Path(image_path).name).unlink(missing_ok=True)
+                        delete_media_file(Path(image_path).name)
                     self.fail(404, "Το νόμισμα δεν βρέθηκε στη συλλογή σου.")
                     return
                 front_path = new_images.get("front", old["front_image_path"] or old["image_path"])
@@ -1395,7 +1466,7 @@ class Handler(BaseHTTPRequestHandler):
                 with connect() as db:
                     coin = db.execute("SELECT image_path,front_image_path,back_image_path FROM coin_items WHERE id=? AND user_id=?", (int(photo_match.group(1)), user["id"])).fetchone()
                     if not coin:
-                        (MEDIA_DIR / filename).unlink(missing_ok=True)
+                        delete_media_file(filename)
                         self.fail(404, "Το νόμισμα δεν βρέθηκε στη συλλογή σου.")
                         return
                     if side == "front":
@@ -1403,13 +1474,13 @@ class Handler(BaseHTTPRequestHandler):
                     else:
                         db.execute("UPDATE coin_items SET back_image_path=? WHERE id=? AND user_id=?", (new_path, int(photo_match.group(1)), user["id"]))
             except sqlite3.Error:
-                (MEDIA_DIR / filename).unlink(missing_ok=True)
+                delete_media_file(filename)
                 raise
             previous_path = coin[column] or (coin["image_path"] if side == "front" else None)
             if previous_path and previous_path != new_path:
                 previous = Path(previous_path).name
                 if re.fullmatch(r"[A-Za-z0-9_-]{32}\.jpg", previous):
-                    (MEDIA_DIR / previous).unlink(missing_ok=True)
+                    self.delete_media_if_unreferenced(previous_path)
             self.json_response(200, {"image_path": new_path, "side": side})
             return
         comment_reaction = re.fullmatch(r"/api/comments/(\d+)/reaction", path)
@@ -1511,6 +1582,69 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.fail(404, "Δεν βρέθηκε η υπηρεσία.")
 
+    def email_code_auth(self, path: str, data: dict) -> None:
+        email = data.get("email")
+        if not isinstance(email, str) or len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip()):
+            self.fail(400, "Συμπλήρωσε μια έγκυρη διεύθυνση email.")
+            return
+        email = email.strip().lower()
+        try:
+            client_ip = str(ipaddress.ip_address(self.headers.get("X-Coinbook-Client-IP", "")))
+        except ValueError:
+            client_ip = None
+        requesting = path == "/api/auth/code"
+        if not requesting and (not isinstance(data.get("code"), str) or not re.fullmatch(r"[0-9]{6}", data["code"])):
+            self.fail(400, "Συμπλήρωσε τον εξαψήφιο κωδικό.")
+            return
+        try:
+            if requesting:
+                supabase.auth("otp", {"email": email, "create_user": True}, client_ip)
+                self.json_response(200, {"ok": True})
+                return
+            result = supabase.auth("verify", {"email": email, "token": data["code"], "type": "email"}, client_ip)
+            identity = result.get("user") or {}
+            subject = UUID(identity.get("id", ""))
+        except supabase.SupabaseError as exc:
+            if exc.status == 429:
+                self.fail(429, "Πολλές προσπάθειες. Δοκίμασε ξανά σε λίγο.")
+            elif not requesting and exc.status in {400, 401, 403, 422}:
+                self.fail(401, "Ο κωδικός είναι λανθασμένος ή έχει λήξει.")
+            else:
+                self.fail(503, "Η σύνδεση με email δεν είναι διαθέσιμη αυτή τη στιγμή.")
+            return
+        except (ValueError, TypeError, AttributeError):
+            self.fail(503, "Η σύνδεση με email δεν είναι διαθέσιμη αυτή τη στιγμή.")
+            return
+        if (
+            not result.get("access_token") or not identity.get("email_confirmed_at")
+            or str(identity.get("email", "")).lower() != email
+        ):
+            self.fail(401, "Δεν επιβεβαιώθηκε το email.")
+            return
+
+        with connect() as db:
+            db.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (email,))
+            account = db.execute("SELECT id,auth_subject FROM users WHERE lower(email)=?", (email,)).fetchone()
+            linked = db.execute("SELECT id FROM users WHERE auth_subject=?", (str(subject),)).fetchone()
+            if (account and account["auth_subject"] not in {None, str(subject)}) or (
+                linked and (not account or linked["id"] != account["id"])
+            ):
+                self.fail(403, "Δεν είναι δυνατή η σύνδεση με αυτό το email.")
+                return
+            now = int(time.time())
+            if account:
+                user_id = account["id"]
+                db.execute("UPDATE users SET auth_subject=?,email_verified=1,last_seen=? WHERE id=?", (str(subject), now, user_id))
+            else:
+                cursor = db.execute(
+                    "INSERT INTO users(email,display_name,password_hash,password_salt,created_at,last_seen,email_verified,auth_subject) VALUES(?,?,?,?,?,?,1,?)",
+                    (email, "Μέλος Coinbook", b"", b"", now, now, str(subject)),
+                )
+                user_id = cursor.lastrowid
+                db.execute("INSERT INTO profiles(user_id,created_at) VALUES(?,?)", (user_id, now))
+                db.execute("INSERT INTO privacy_settings(user_id,updated_at) VALUES(?,?)", (user_id, now))
+        self.json_response(200, {"user": self.user_public(user_id)}, {"Set-Cookie": self.issue_session(user_id)})
+
     def auth(self, path: str, data: dict) -> None:
         email = data.get("email")
         password = data.get("password")
@@ -1603,9 +1737,17 @@ class Handler(BaseHTTPRequestHandler):
                 with Image.open(io.BytesIO(raw)) as source:
                     image = ImageOps.exif_transpose(source).convert("RGB")
                     image.thumbnail((2400, 2400), Image.Resampling.LANCZOS)
-                    MEDIA_DIR.mkdir(exist_ok=True)
                     filename = f"{secrets.token_urlsafe(24)}.jpg"
-                    image.save(MEDIA_DIR / filename, format="JPEG", quality=88, optimize=True)
+                    if CLOUD_MODE:
+                        output = io.BytesIO()
+                        image.save(output, format="JPEG", quality=88, optimize=True)
+                        try:
+                            supabase.write_media(filename, output.getvalue())
+                        except supabase.SupabaseError as exc:
+                            raise ValueError("Δεν ήταν δυνατή η αποθήκευση της φωτογραφίας. Δοκίμασε ξανά.") from exc
+                    else:
+                        MEDIA_DIR.mkdir(exist_ok=True)
+                        image.save(MEDIA_DIR / filename, format="JPEG", quality=88, optimize=True)
                     image.close()
                     return filename
         except ValueError:
@@ -1620,7 +1762,7 @@ class Handler(BaseHTTPRequestHandler):
         with connect() as db:
             referenced = db.execute("SELECT 1 FROM coin_items WHERE image_path=? OR front_image_path=? OR back_image_path=? UNION ALL SELECT 1 FROM posts WHERE image_path=? LIMIT 1", (image_url,image_url,image_url,image_url)).fetchone()
         if not referenced:
-            (MEDIA_DIR / image_url.removeprefix("/media/")).unlink(missing_ok=True)
+            delete_media_file(image_url.removeprefix("/media/"))
 
     def static_file(self, path: str) -> None:
         if path.startswith("/media/"):
@@ -1647,11 +1789,18 @@ class Handler(BaseHTTPRequestHandler):
             if not owned:
                 self.send_error(404)
                 return
-            image_path = MEDIA_DIR / filename
-            if not image_path.is_file():
-                self.send_error(404)
-                return
-            raw = image_path.read_bytes()
+            if CLOUD_MODE:
+                try:
+                    raw = supabase.read_media(filename)
+                except supabase.SupabaseError as exc:
+                    self.send_error(404 if exc.status == 404 else 503)
+                    return
+            else:
+                try:
+                    raw = (MEDIA_DIR / filename).read_bytes()
+                except FileNotFoundError:
+                    self.send_error(404)
+                    return
             self.send_response(200)
             self.send_header("Content-Type", "image/jpeg")
             self.send_header("Content-Length", str(len(raw)))
@@ -1676,6 +1825,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    init_db()
+    if CLOUD_MODE:
+        validate_cloud_configuration()
+        if len(EDGE_SECRET) < 32:
+            raise RuntimeError("Cloud mode requires a strong shared origin secret.")
+    else:
+        init_db()
     print(f"Coinbook running at http://{HOST}:{PORT}")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
