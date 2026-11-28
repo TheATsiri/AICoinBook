@@ -12,4 +12,5 @@ backups/
 .dev.vars*
 .wrangler/
 cloudflare/public/
+supabase/.temp/
 node_modules/

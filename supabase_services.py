@@ -34,8 +34,16 @@ def request(path, *, method="GET", data=None, content_type="application/json", c
         ) as response:
             return response.read()
     except HTTPError as exc:
-        exc.close()
-        raise SupabaseError(exc.code) from None
+        status = exc.code
+        with exc:
+            if status == 400 and path.startswith("/storage/v1/object/authenticated/"):
+                try:
+                    details = json.loads(exc.read(4096))
+                except (ValueError, OSError):
+                    details = None
+                if isinstance(details, dict) and details.get("code") == "NoSuchKey":
+                    status = 404
+        raise SupabaseError(status) from None
     except (URLError, OSError) as exc:
         raise SupabaseError() from exc
 

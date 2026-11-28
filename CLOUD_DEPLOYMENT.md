@@ -43,8 +43,9 @@ database migration.
 
 1. Set `COINBOOK_DATABASE_URL` to the restricted transaction pooler URI and
    `COINBOOK_SUPABASE_SECRET_KEY` to the project's secret API key in Supabase
-   Edge Function secrets. Set `COINBOOK_EDGE_SECRET` to a generated shared
-   value of at least 32 characters.
+   Edge Function secrets. Set `COINBOOK_DB_CA_BASE64` to the Base64 encoding
+   of the official database CA downloaded from the Supabase dashboard. Set
+   `COINBOOK_EDGE_SECRET` to a generated shared value of at least 32 characters.
 2. From the repository root, deploy `coinbook-api` with
    `npx supabase functions deploy coinbook-api --remote=PROJECT_REF --use-api --yes`.
    The function requires the shared secret and authenticates app sessions.

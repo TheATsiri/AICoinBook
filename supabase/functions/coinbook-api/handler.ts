@@ -173,6 +173,11 @@ export async function handle(request: Request) {
     const hash = token ? await digest(token) : null;
     return await db.begin(async (sql) => {
       await setSchema(sql);
+      if (method === "GET" && path === "/health") {
+        const [ready] =
+          await sql`SELECT 1 FROM schema_migrations WHERE version=5`;
+        return json({ ok: !!ready }, ready ? 200 : 503);
+      }
       if (method === "DELETE" && path === "/api/session") {
         if (hash) {
           const [session] =

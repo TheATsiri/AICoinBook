@@ -10,7 +10,10 @@ export type User = {
   is_moderator: boolean;
 };
 
+const databaseCa = Deno.env.get("COINBOOK_DB_CA_BASE64");
 export const db = postgres(Deno.env.get("COINBOOK_DATABASE_URL") ?? "", {
+  ...(databaseCa &&
+    { ssl: { ca: atob(databaseCa), rejectUnauthorized: true } }),
   prepare: false,
   max: 2,
   connect_timeout: 10,
