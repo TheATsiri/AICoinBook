@@ -8,7 +8,7 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 }
 await mkdir(output, { recursive: true });
 const existing = await readdir(output);
-if (existing.some(name => !publicFiles.includes(name) && name !== '_headers')) {
+if (existing.some(name => !publicFiles.includes(name) && !['_headers', '_routes.json'].includes(name))) {
   throw new Error('Unexpected files in cloudflare/public. Use a clean output directory.');
 }
 await Promise.all(publicFiles.map(name => copyFile(new URL(name, root), new URL(name, output))));
@@ -19,3 +19,6 @@ await writeFile(new URL('_headers', output), `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 `);
+await writeFile(new URL('_routes.json', output), JSON.stringify({
+  version: 1, include: ['/api/*', '/media/*'], exclude: [],
+}, null, 2) + '\n');

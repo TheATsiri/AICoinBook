@@ -2,6 +2,7 @@ const toast = document.querySelector('#toast');
 let toastTimer;
 let currentUser = null;
 let authMode = 'login';
+let cloudEmailCode = false;
 let userCoins = [];
 let activeCollection = '';
 let selectedCoinId = null;
@@ -2286,12 +2287,32 @@ document.querySelector(`#${inputId}`).addEventListener('change', event => {
 });
 }
 
-function fileAsDataUrl(file) {
+async function fileAsDataUrl(file) {
+  let imageFile = file;
+  if (cloudEmailCode) {
+    const image = await createImageBitmap(file);
+    try {
+      if (image.width * image.height > 24_000_000) throw new Error('Η φωτογραφία έχει υπερβολικά μεγάλες διαστάσεις.');
+      const scale = Math.min(1, 2400 / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const context = canvas.getContext('2d', { alpha: false });
+      if (!context) throw new Error('Δεν ήταν δυνατή η ανάγνωση της φωτογραφίας.');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      imageFile = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+      if (!imageFile || imageFile.size > 4 * 1024 * 1024) throw new Error('Η φωτογραφία πρέπει να είναι μικρότερη από 4 MB.');
+    } finally {
+      image.close();
+    }
+  }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
     reader.onerror = () => reject(new Error('Δεν ήταν δυνατή η ανάγνωση της φωτογραφίας.'));
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(imageFile);
   });
 }
 
@@ -2381,6 +2402,7 @@ document.querySelector('#profile-button').addEventListener('click', event => {
 (async function initialize() {
   const invited = new URLSearchParams(window.location.search).get('invite') === '1';
   const config = await api('/api/auth/config').catch(() => null);
+  cloudEmailCode = config?.emailCode === true;
   if (config?.emailCode) {
     for (const selector of ['#auth-form', '#auth-help', '#auth-switch']) {
       document.querySelector(selector).hidden = true;

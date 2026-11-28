@@ -1,8 +1,10 @@
 # Coinbook cloud deployment
 
-Use Supabase Free for PostgreSQL, Auth and Storage, Render Free for the Python
-API, and Cloudflare Workers Free for the public site. Render may take about a
-minute to wake after inactivity.
+Use a new Supabase Free project for PostgreSQL, Auth, Storage, and the
+`coinbook-api` Edge Function. Deploy the web interface to Cloudflare Pages
+Free. A Pages Function forwards same-origin API and private media requests to
+Supabase. Coinbook's Python server remains available for local development and
+database migration.
 
 ## Supabase
 
@@ -19,9 +21,9 @@ minute to wake after inactivity.
    session pooler. Use TLS with certificate verification.
 4. Run `python configure_cloud_database.py` with the declared Python
    dependencies installed. Save the generated password you supply for
-   `coinbook_app` in the deployment secret manager. Use the restricted
-   `coinbook_app.<project-ref>` pooler login for Render and retain the owner
-   connection for migrations.
+   `coinbook_app` in the secret manager. Use the restricted
+   `coinbook_app.<project-ref>` transaction pooler login for the Edge Function
+   and retain the owner connection for migrations.
 
 ## Data cutover
 
@@ -37,21 +39,26 @@ minute to wake after inactivity.
 3. Keep the verified local backup. If reverting after the public site accepts
    writes, pause those writes and reconcile the Supabase changes first.
 
-## Deploy and verify
+## Deploy
 
-1. Create the Render service from `render.yaml` and enter the restricted
-   database URI, Supabase URL and Supabase secret key as its environment
-   variables. Generate a shared origin secret of at least 32 characters and
-   store it as `COINBOOK_EDGE_SECRET` on Render and Cloudflare. Confirm the
-   Render service returns HTTP 200 from `/health`. Render should use a clean
-   code-only deployment source. The Git history includes a database dump.
-2. Run `node cloudflare/build.mjs` to stage the public files, then run
-   `npx wrangler@4 deploy --config cloudflare/wrangler.jsonc` from an
-   authenticated Cloudflare account on Workers Free. Configure
-   `COINBOOK_API_ORIGIN` with the HTTPS Render origin and
-   `COINBOOK_EDGE_SECRET` with the shared secret through Worker settings.
-   Use the resulting `workers.dev` address as the Supabase Auth Site URL.
-3. Test sign-in from an external email address, returning-account ownership,
-   sign-out, wrong and reused codes, and access to private images and
-   messages. Record the site URL and verify that the direct Render URL refuses
-   application requests that lack the shared secret.
+1. Set `COINBOOK_DATABASE_URL` to the restricted transaction pooler URI and
+   `COINBOOK_SUPABASE_SECRET_KEY` to the project's secret API key in Supabase
+   Edge Function secrets. Set `COINBOOK_EDGE_SECRET` to a generated shared
+   value of at least 32 characters.
+2. From the repository root, deploy `coinbook-api` with
+   `npx supabase functions deploy coinbook-api --project-ref PROJECT_REF --use-api`.
+   The function requires the shared secret and authenticates app sessions.
+3. Run `node cloudflare/build.mjs` and create a free Cloudflare Pages project.
+   Set `COINBOOK_FUNCTION_URL` to
+   `https://PROJECT_REF.supabase.co/functions/v1/coinbook-api` and set
+   `COINBOOK_EDGE_SECRET` to the same value in Pages project settings.
+   From the `cloudflare` directory, deploy with
+   `npx wrangler pages deploy public --project-name coinbook`. The
+   allowlisted assets and Pages Function are deployed together.
+
+## Verify
+
+Set the `pages.dev` address as the Supabase Auth Site URL. Test sign-in from
+an external email address, returning-account ownership, sign-out, wrong and
+reused codes, and access to private images and messages. Verify that direct
+requests to the Edge Function without the shared secret receive HTTP 404.
