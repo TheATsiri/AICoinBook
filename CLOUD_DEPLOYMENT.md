@@ -46,15 +46,18 @@ database migration.
    Edge Function secrets. Set `COINBOOK_EDGE_SECRET` to a generated shared
    value of at least 32 characters.
 2. From the repository root, deploy `coinbook-api` with
-   `npx supabase functions deploy coinbook-api --project-ref PROJECT_REF --use-api`.
+   `npx supabase functions deploy coinbook-api --remote=PROJECT_REF --use-api --yes`.
    The function requires the shared secret and authenticates app sessions.
 3. Run `node cloudflare/build.mjs` and create a free Cloudflare Pages project.
    Set `COINBOOK_FUNCTION_URL` to
    `https://PROJECT_REF.supabase.co/functions/v1/coinbook-api` and set
    `COINBOOK_EDGE_SECRET` to the same value in Pages project settings.
    From the `cloudflare` directory, deploy with
-   `npx wrangler pages deploy public --project-name coinbook`. The
-   allowlisted assets and Pages Function are deployed together.
+   `npx wrangler pages deploy public --project-name coinbook`. To upload
+   through the dashboard instead, run `npx wrangler pages functions build
+   cloudflare/functions --outdir TEMP_WORKER_DIR` from the repository root.
+   Zip the contents of `cloudflare/public` together with the compiled
+   `TEMP_WORKER_DIR/index.js` named `_worker.js` at the archive root.
 
 ## Verify
 
