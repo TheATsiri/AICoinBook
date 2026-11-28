@@ -6,7 +6,13 @@ export async function onRequest({ request, env, next }) {
   if (url.pathname === '/api/auth/config' && request.method === 'GET') {
     return Response.json({ emailCode: true }, { headers: { 'Cache-Control': 'no-store' } });
   }
-  if (!env.COINBOOK_FUNCTION_URL || !env.COINBOOK_EDGE_SECRET) return unavailable();
+  if (!env.COINBOOK_FUNCTION_URL || !env.COINBOOK_EDGE_SECRET) {
+    console.error('Coinbook Pages binding missing', {
+      functionUrl: Boolean(env.COINBOOK_FUNCTION_URL),
+      edgeSecret: Boolean(env.COINBOOK_EDGE_SECRET),
+    });
+    return unavailable();
+  }
   if (['POST', 'DELETE'].includes(request.method) && request.headers.get('Origin') !== url.origin) {
     return Response.json({ error: 'Το αίτημα προήλθε από μη έγκυρη πηγή.' }, { status: 403 });
   }
@@ -30,8 +36,16 @@ export async function onRequest({ request, env, next }) {
     if (base.protocol !== 'https:') return unavailable();
     base.pathname = base.pathname.replace(/\/$/, '') + url.pathname;
     base.search = url.search;
-    return await fetch(base, { method: request.method, headers, body: request.body, redirect: 'error' });
-  } catch {
+    const response = await fetch(base.href, {
+      method: request.method, headers, ...(request.body ? { body: request.body } : {}), redirect: 'manual',
+    });
+    if (response.status >= 300 && response.status < 400) {
+      console.error('Coinbook upstream returned an unexpected redirect', response.status);
+      return unavailable();
+    }
+    return response;
+  } catch (error) {
+    console.error('Coinbook upstream request failed', error instanceof Error ? error.name : 'UnknownError');
     return unavailable();
   }
 }

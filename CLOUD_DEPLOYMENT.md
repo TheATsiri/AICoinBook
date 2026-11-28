@@ -50,9 +50,10 @@ database migration.
    `npx supabase functions deploy coinbook-api --remote=PROJECT_REF --use-api --yes`.
    The function requires the shared secret and authenticates app sessions.
 3. Run `node cloudflare/build.mjs` and create a free Cloudflare Pages project.
-   Set `COINBOOK_FUNCTION_URL` to
-   `https://PROJECT_REF.supabase.co/functions/v1/coinbook-api` and set
-   `COINBOOK_EDGE_SECRET` to the same value in Pages project settings.
+   Set `COINBOOK_FUNCTION_URL` in the production variables in
+   `cloudflare/wrangler.toml` to
+   `https://PROJECT_REF.supabase.co/functions/v1/coinbook-api`. Store
+   `COINBOOK_EDGE_SECRET` as an encrypted secret in Pages project settings.
    From the `cloudflare` directory, deploy with
    `npx wrangler pages deploy public --project-name coinbook`. To upload
    through the dashboard instead, run `npx wrangler pages functions build

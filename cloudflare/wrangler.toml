@@ -1,3 +1,6 @@
 name = "coinbook"
 pages_build_output_dir = "./public"
 compatibility_date = "2026-11-28"
+
+[env.production.vars]
+COINBOOK_FUNCTION_URL = "https://mxdkalcqelvodjztvbfv.supabase.co/functions/v1/coinbook-api"
