@@ -1,0 +1,9 @@
+.git
+.env
+__pycache__
+*.py[cod]
+coinbook.sqlite3*
+coinbook-migration.sqlite3*
+coinbook_media
+postgres-data
+backups

@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+coinbook.sqlite3
+coinbook.sqlite3-shm
+coinbook.sqlite3-wal
+coinbook-migration.sqlite3*
+coinbook_media/
+.env
+postgres-data/
+backups/

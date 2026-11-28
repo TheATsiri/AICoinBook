@@ -1,0 +1,24 @@
+.auth-feedback { margin-top: 12px; padding: 11px 12px; border: 1px solid #dbe9dc; border-radius: 9px; color: #315b40; background: #f1f7f0; font-size: 11px; line-height: 1.55; }
+.auth-feedback[hidden] { display: none; }
+.auth-help { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 14px; }
+.auth-help[hidden] { display: none; }
+.auth-help button { padding: 2px 0; border: 0; color: #4c7558; background: transparent; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.auth-help button:hover { color: #205638; text-decoration: underline; }
+.account-action-page { min-height: 100vh; display: grid; place-items: center; padding: 22px; background: radial-gradient(circle at 18% 12%, #edf4e9, transparent 38%), #f6f7f4; color: #1c3023; font-family: 'DM Sans', sans-serif; }
+.account-action-card { width: min(480px, 100%); padding: 34px; border: 1px solid #e4ebe2; border-radius: 18px; background: #fff; box-shadow: 0 20px 60px rgba(20, 44, 29, .12); animation: account-card-in .3s ease-out; }
+.account-action-card .brand { display: inline-flex; margin-bottom: 22px; color: #173a28; font-size: 22px; font-weight: 800; text-decoration: none; }
+.account-action-card .brand-mark { display: grid; width: 31px; height: 31px; place-items: center; margin-right: 8px; border-radius: 9px; color: #fff; background: #17593a; font-family: Georgia, serif; }
+.account-action-card h1 { margin: 5px 0 10px; font: 700 27px/1.2 'Playfair Display', Georgia, serif; }
+.account-action-card p { color: #758278; font-size: 13px; line-height: 1.6; }
+.account-action-card form { display: grid; gap: 13px; margin-top: 20px; }
+.account-action-card label { display: grid; gap: 7px; color: #526156; font-size: 12px; font-weight: 700; }
+.account-action-card input { height: 42px; padding: 0 11px; border: 1px solid #dfe7df; border-radius: 8px; font: inherit; }
+.account-action-card button { min-height: 42px; padding: 10px 14px; border: 0; border-radius: 9px; color: #fff; background: #17593a; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.account-action-card button:hover { background: #1e7048; }
+.account-action-card button:disabled { opacity: .65; cursor: wait; }
+.account-action-card .account-message { min-height: 20px; color: #315b40; font-size: 12px; }
+.account-action-card .account-message.error { color: #a3463e; }
+.account-action-card a { color: #315f40; font-size: 12px; font-weight: 700; }
+.account-action-card [hidden] { display: none; }
+@keyframes account-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .account-action-card { animation: none; } }

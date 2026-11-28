@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f4" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Coinbook · Ασφάλεια λογαριασμού</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="account-actions.css" />
+    <script src="account-action.js" defer></script>
+  </head>
+  <body class="account-action-page">
+    <main class="account-action-card">
+      <a class="brand" href="/"><span class="brand-mark">c</span><span>coinbook<span style="color:#b99753">.</span></span></a>
+      <h1 id="action-title">Έλεγχος συνδέσμου</h1>
+      <p id="action-description">Περίμενε λίγο όσο ελέγχουμε τον σύνδεσμό σου.</p>
+      <form id="action-form" hidden>
+        <label id="new-password-field" hidden>Νέος κωδικός<input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" /></label>
+        <label id="confirm-password-field" hidden>Επιβεβαίωση νέου κωδικού<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" /></label>
+        <button id="action-submit" type="submit">Συνέχεια</button>
+      </form>
+      <div id="action-message" class="account-message" role="status"></div>
+      <a href="/">Επιστροφή στο Coinbook</a>
+    </main>
+  </body>
+</html>

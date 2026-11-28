@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: coinbook
+      POSTGRES_USER: coinbook
+      POSTGRES_PASSWORD: ${COINBOOK_DB_PASSWORD:?Set COINBOOK_DB_PASSWORD in .env}
+    volumes:
+      - coinbook_db:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coinbook -d coinbook"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      COINBOOK_HOST: 0.0.0.0
+      COINBOOK_PORT: 8000
+      COINBOOK_DATABASE_URL: postgresql://coinbook:${COINBOOK_DB_PASSWORD}@db:5432/coinbook
+      COINBOOK_PUBLIC_URL: http://127.0.0.1:8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - coinbook_media:/app/coinbook_media
+
+  migration:
+    build: .
+    profiles: ["migration"]
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["python", "migrate_sqlite_to_postgres.py"]
+    environment:
+      COINBOOK_HOST: 0.0.0.0
+      COINBOOK_PORT: 8000
+      COINBOOK_DATABASE_URL: postgresql://coinbook:${COINBOOK_DB_PASSWORD}@db:5432/coinbook
+      COINBOOK_SOURCE_DB: /source/coinbook-migration.sqlite3
+      COINBOOK_SOURCE_MEDIA: /source_media
+      COINBOOK_TARGET_MEDIA: /app/coinbook_media
+    volumes:
+      - ./coinbook-migration.sqlite3:/source/coinbook-migration.sqlite3:ro
+      - ./coinbook_media:/source_media:ro
+      - coinbook_media:/app/coinbook_media
+
+volumes:
+  coinbook_db:
+  coinbook_media:
