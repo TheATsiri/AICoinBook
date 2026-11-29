@@ -70,7 +70,7 @@ def import_cloud(source_data, files, fingerprint):
             for row in rows:
                 values = dict(row)
                 if table == "users":
-                    values.update(password_hash=b"", password_salt=b"", last_seen=0, email_verified=0)
+                    values.update(username=f"member-{row['id']}", last_seen=0)
                 insert_row(target, table, values)
             count = target.execute(f"SELECT COUNT(*) AS total FROM {table}").fetchone()["total"]
             if count != len(rows):

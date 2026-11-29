@@ -1,16 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
-import {
-  ApiError,
-  db,
-  fail,
-  json,
-  moderator,
-  now,
-  ok,
-  str,
-  supabase,
-} from "./shared.ts";
+import { ApiError, db, fail, json, moderator, now, ok, str } from "./shared.ts";
 import type { Data, Db, User } from "./shared.ts";
 import { content } from "./content.ts";
 import { cleanupMedia, coins, media } from "./coins.ts";
@@ -31,7 +21,7 @@ const randomToken = () =>
 const digest = async (token: string) =>
   new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(token)));
 
-async function readData(request: Request): Promise<Data> {
+async function readData(request: Request, limit: number): Promise<Data> {
   if (
     !request.headers.get("Content-Type")?.toLowerCase().startsWith(
       "application/json",
@@ -45,7 +35,7 @@ async function readData(request: Request): Promise<Data> {
   try {
     for await (const chunk of request.body) {
       size += chunk.byteLength;
-      if (size > maxBody) fail(413, "Το αίτημα είναι πολύ μεγάλο.");
+      if (size > limit) fail(413, "Το αίτημα είναι πολύ μεγάλο.");
       raw += decoder.decode(chunk, { stream: true });
     }
     const result = JSON.parse(raw + decoder.decode());
@@ -58,82 +48,152 @@ async function readData(request: Request): Promise<Data> {
   fail(400, "Μη έγκυρα δεδομένα JSON.");
 }
 
-async function codeLogin(path: string, data: Data, ip: string | null) {
-  const email = str(data.email, 3, 254).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    fail(400, "Συμπλήρωσε μια έγκυρη διεύθυνση email.");
-  }
-  const client = supabase(ip && isIP(ip) ? ip : null);
-  if (path === "/api/auth/code") {
-    const { error } = await client.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: true },
-    });
-    if (error?.status === 429) {
-      fail(429, "Πολλές προσπάθειες. Δοκίμασε ξανά σε λίγο.");
-    }
-    if (error) fail(503, "Δεν ήταν δυνατή η αποστολή του κωδικού.");
-    return json(ok);
-  }
-  if (typeof data.code !== "string" || !/^[0-9]{6}$/.test(data.code)) {
-    fail(400, "Συμπλήρωσε τον εξαψήφιο κωδικό.");
-  }
-  const { data: verified, error } = await client.auth.verifyOtp({
-    email,
-    token: data.code,
-    type: "email",
-  });
-  if (error?.status === 429) {
-    fail(429, "Πολλές προσπάθειες. Δοκίμασε ξανά σε λίγο.");
-  }
-  if (error && (!error.status || error.status >= 500)) {
-    fail(503, "Η σύνδεση δεν είναι διαθέσιμη αυτή τη στιγμή.");
-  }
-  const identity = verified?.user;
+const usernamePattern = /^[a-z0-9][a-z0-9._-]{2,31}$/;
+const legacyEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const badCredentials = "Λανθασμένο όνομα χρήστη ή κωδικός.";
+const busy = "Πολλές προσπάθειες. Δοκίμασε ξανά σε λίγο.";
+
+async function passwordHash(password: string, salt: Uint8Array<ArrayBuffer>) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  return new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt, iterations: 600_000 },
+      key,
+      256,
+    ),
+  );
+}
+
+async function allowAttempt(
+  sql: Db,
+  scope: string,
+  window: number,
+  limit: number,
+) {
+  const key = await digest(
+    `${Deno.env.get("COINBOOK_EDGE_SECRET")!}:password:${scope}`,
+  );
+  const [attempt] =
+    await sql`INSERT INTO password_attempts(key,window_start,attempts)
+    VALUES (${key},${window},1)
+    ON CONFLICT (key,window_start) DO UPDATE SET attempts=password_attempts.attempts+1
+    WHERE password_attempts.attempts<${limit} RETURNING attempts`;
+  return !!attempt;
+}
+
+async function passwordLogin(
+  register: boolean,
+  data: Data,
+  forwardedIp: string | null,
+) {
+  const identifier = str(data.username, 3, 254).toLowerCase();
+  const byEmail = !register && legacyEmailPattern.test(identifier);
   if (
-    error || !verified?.session || !identity?.email_confirmed_at ||
-    identity.email?.toLowerCase() !== email
+    !byEmail &&
+    (!usernamePattern.test(identifier) ||
+      (register && /^member-\d+$/.test(identifier)))
   ) {
-    fail(401, "Ο κωδικός είναι λανθασμένος ή έχει λήξει.");
+    fail(
+      400,
+      register
+        ? "Το όνομα χρήστη χρειάζεται 3–32 λατινικούς χαρακτήρες, αριθμούς, τελείες, παύλες ή κάτω παύλες."
+        : badCredentials,
+    );
   }
-  const token = randomToken();
-  const hash = await digest(token);
+  const password = data.password;
+  if (
+    typeof password !== "string" || password.length > 128 ||
+    password.length < (register ? 15 : 1)
+  ) {
+    fail(
+      400,
+      register
+        ? "Ο κωδικός χρειάζεται τουλάχιστον 15 χαρακτήρες."
+        : badCredentials,
+    );
+  }
+  const displayName = register ? str(data.display_name, 2, 60) : "";
+  const ip = forwardedIp && isIP(forwardedIp) ? forwardedIp : "unknown";
   const at = now();
+  const window = at - (at % 900);
+  const lookup = await db.begin(async (sql) => {
+    await setSchema(sql);
+    await sql`DELETE FROM password_attempts WHERE window_start<${window - 900}`;
+    if (
+      !await allowAttempt(
+        sql,
+        `${register ? "register" : "login"}:ip:${ip}`,
+        window,
+        register ? 5 : 30,
+      )
+    ) {
+      return { allowed: false };
+    }
+    if (register) return { allowed: true };
+    const [account] =
+      await sql`SELECT id,email,username,display_name,password_hash,password_salt,email_verified FROM users
+      WHERE ${
+        byEmail ? sql`lower(email)=${identifier}` : sql`username=${identifier}`
+      }`;
+    const allowed = await allowAttempt(
+      sql,
+      `login:account:${account?.id ?? identifier}`,
+      window,
+      10,
+    );
+    return { allowed, account };
+  });
+  if (!lookup.allowed) fail(429, busy);
+
+  const salt = register
+    ? crypto.getRandomValues(new Uint8Array(16))
+    : new Uint8Array(
+      lookup.account?.password_salt?.length === 16
+        ? lookup.account.password_salt
+        : new Uint8Array(16),
+    );
+  const hash = await passwordHash(password, salt);
+  if (!register) {
+    const stored = lookup.account?.password_hash;
+    if (stored?.length !== 32 || !timingSafeEqual(stored, hash)) {
+      fail(401, badCredentials);
+    }
+  }
+
+  const token = randomToken();
+  const tokenHash = await digest(token);
   const user = await db.begin(async (sql) => {
     await setSchema(sql);
-    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${email},0))`;
-    const [existing] =
-      await sql`SELECT id, auth_subject, email, display_name FROM users WHERE lower(email)=${email}`;
-    const [linked] =
-      await sql`SELECT id FROM users WHERE auth_subject=${identity.id}`;
-    if (
-      (existing?.auth_subject && existing.auth_subject !== identity.id) ||
-      (linked && linked.id !== existing?.id)
-    ) {
-      fail(403, "Δεν είναι δυνατή η σύνδεση με αυτό το email.");
-    }
-    let account = existing;
-    if (account) {
-      await sql`UPDATE users SET auth_subject=${identity.id},email_verified=1,last_seen=${at} WHERE id=${account.id}`;
-    } else {
+    let account = lookup.account;
+    if (register) {
       [account] =
-        await sql`INSERT INTO users(email,display_name,password_hash,password_salt,created_at,last_seen,email_verified,auth_subject)
-        VALUES (${email},'Μέλος Coinbook','','',${at},${at},1,${identity.id}) RETURNING id,email,display_name`;
+        await sql`INSERT INTO users(username,display_name,password_hash,password_salt,created_at,last_seen,email_verified)
+        VALUES (${identifier},${displayName},${hash},${salt},${at},${at},0)
+        ON CONFLICT (username) DO NOTHING RETURNING id,email,username,display_name`;
+      if (!account) fail(409, "Αυτό το όνομα χρήστη χρησιμοποιείται ήδη.");
       await sql`INSERT INTO profiles(user_id,created_at) VALUES(${account.id},${at})`;
       await sql`INSERT INTO privacy_settings(user_id,updated_at) VALUES(${account.id},${at})`;
+    } else {
+      await sql`UPDATE users SET last_seen=${at} WHERE id=${account!.id}`;
     }
-    await sql`INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(${hash},${account.id},${
-      at + ttl
-    },${at})`;
+    await sql`INSERT INTO sessions(token_hash,user_id,expires_at,created_at)
+      VALUES(${tokenHash},${account!.id},${at + ttl},${at})`;
     await sql`DELETE FROM sessions WHERE expires_at<=${at}`;
     return {
-      id: account.id,
-      email: account.email,
-      display_name: account.display_name,
-      is_moderator: moderator(account.email),
+      id: account!.id,
+      email: account!.email,
+      username: account!.username,
+      display_name: account!.display_name,
+      is_moderator: account!.email_verified === 1 && moderator(account!.email),
     };
   });
-  return json({ user }, 200, cookie(token));
+  return json({ user }, register ? 201 : 200, cookie(token));
 }
 
 function setSchema(sql: Db) {
@@ -154,15 +214,16 @@ export async function handle(request: Request) {
   try {
     if (method !== "GET" && method !== "POST" && method !== "DELETE") fail(405);
     if (path === "/api/auth/config" && method === "GET") {
-      return json({ emailCode: true });
+      return json({ usernamePassword: true });
     }
-    const data = method === "POST" ? await readData(request) : {};
-    if (
-      method === "POST" &&
-      (path === "/api/auth/code" || path === "/api/auth/verify")
-    ) {
-      return await codeLogin(
-        path,
+    if (path === "/api/auth/code" || path === "/api/auth/verify") fail(404);
+    const passwordRoute = path === "/api/login" || path === "/api/register";
+    const data = method === "POST"
+      ? await readData(request, passwordRoute ? 4096 : maxBody)
+      : {};
+    if (method === "POST" && passwordRoute) {
+      return await passwordLogin(
+        path === "/api/register",
         data,
         request.headers.get("X-Coinbook-Client-IP"),
       );
@@ -175,7 +236,7 @@ export async function handle(request: Request) {
       await setSchema(sql);
       if (method === "GET" && path === "/health") {
         const [ready] =
-          await sql`SELECT 1 FROM schema_migrations WHERE version=5`;
+          await sql`SELECT 1 FROM schema_migrations WHERE version=6`;
         return json({ ok: !!ready }, ready ? 200 : 503);
       }
       if (method === "DELETE" && path === "/api/session") {
@@ -196,7 +257,7 @@ export async function handle(request: Request) {
       }
       const at = now();
       const [account] =
-        await sql`SELECT u.id,u.email,u.display_name FROM sessions s
+        await sql`SELECT u.id,u.email,u.username,u.display_name,u.email_verified FROM sessions s
         JOIN users u ON u.id=s.user_id WHERE s.token_hash=${hash} AND s.expires_at>${at}`;
       if (!account) {
         fail(
@@ -207,8 +268,9 @@ export async function handle(request: Request) {
       const user: User = {
         id: account.id,
         email: account.email,
+        username: account.username,
         display_name: account.display_name,
-        is_moderator: moderator(account.email),
+        is_moderator: account.email_verified === 1 && moderator(account.email),
       };
       await sql`UPDATE users SET last_seen=${at} WHERE id=${user.id} AND last_seen<${
         at - 60

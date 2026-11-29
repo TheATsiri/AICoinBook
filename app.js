@@ -2,7 +2,7 @@ const toast = document.querySelector('#toast');
 let toastTimer;
 let currentUser = null;
 let authMode = 'login';
-let cloudEmailCode = false;
+let cloudUsernamePassword = false;
 let userCoins = [];
 let activeCollection = '';
 let selectedCoinId = null;
@@ -28,7 +28,7 @@ const profileModal = document.createElement('div');
 profileModal.id = 'profile-modal';
 profileModal.className = 'profile-modal';
 profileModal.hidden = true;
-profileModal.innerHTML = '<section class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title"><button class="friend-modal-close" id="profile-modal-close" aria-label="Κλείσιμο">×</button><span class="widget-eyebrow">ΤΟ ΠΡΟΦΙΛ ΜΟΥ</span><h2 id="profile-modal-title">Το προφίλ μου</h2><p>Πες στους άλλους συλλέκτες λίγα πράγματα για εσένα.</p><form id="profile-form" class="profile-form"><label>Όνομα εμφάνισης<input name="display_name" required maxlength="60" /></label><label>Email<input name="email" type="email" readonly /></label><label>Πόλη ή περιοχή<input name="location" maxlength="80" placeholder="π.χ. Αθήνα" /></label><label>Σχετικά με εμένα<textarea name="bio" maxlength="280" placeholder="Τι συλλέγεις; Ποια νομίσματα σε συναρπάζουν;"></textarea></label><section class="profile-privacy"><h3>Ιδιωτικότητα</h3><label>Ποιος βλέπει το προφίλ σου<select id="privacy-profile"><option value="members">Όλα τα μέλη</option><option value="friends">Μόνο οι φίλοι μου</option><option value="private">Μόνο εγώ</option></select></label><label>Ποιος βλέπει τις αναρτήσεις σου<select id="privacy-posts"><option value="members">Όλα τα μέλη</option><option value="friends">Μόνο οι φίλοι μου</option></select></label><label>Online ένδειξη<select id="privacy-online"><option value="friends">Ορατή στους φίλους μου</option><option value="hidden">Κρυφή</option></select></label><button type="button" id="save-privacy" class="cancel-coin">Αποθήκευση ιδιωτικότητας</button><div id="privacy-error" class="profile-error" role="alert"></div></section><div class="profile-stats" id="profile-stats"></div><div class="profile-error" id="profile-error" role="alert"></div><div class="profile-actions"><button type="button" id="logout-button" class="cancel-coin">Αποσύνδεση</button><button type="submit" class="new-coin-button">Αποθήκευση προφίλ</button></div></form></section>';
+profileModal.innerHTML = '<section class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title"><button class="friend-modal-close" id="profile-modal-close" aria-label="Κλείσιμο">×</button><span class="widget-eyebrow">ΤΟ ΠΡΟΦΙΛ ΜΟΥ</span><h2 id="profile-modal-title">Το προφίλ μου</h2><p>Πες στους άλλους συλλέκτες λίγα πράγματα για εσένα.</p><form id="profile-form" class="profile-form"><label>Όνομα εμφάνισης<input name="display_name" required maxlength="60" /></label><label><span id="profile-identifier-label">Email</span><input name="email" type="email" readonly /></label><label>Πόλη ή περιοχή<input name="location" maxlength="80" placeholder="π.χ. Αθήνα" /></label><label>Σχετικά με εμένα<textarea name="bio" maxlength="280" placeholder="Τι συλλέγεις; Ποια νομίσματα σε συναρπάζουν;"></textarea></label><section class="profile-privacy"><h3>Ιδιωτικότητα</h3><label>Ποιος βλέπει το προφίλ σου<select id="privacy-profile"><option value="members">Όλα τα μέλη</option><option value="friends">Μόνο οι φίλοι μου</option><option value="private">Μόνο εγώ</option></select></label><label>Ποιος βλέπει τις αναρτήσεις σου<select id="privacy-posts"><option value="members">Όλα τα μέλη</option><option value="friends">Μόνο οι φίλοι μου</option></select></label><label>Online ένδειξη<select id="privacy-online"><option value="friends">Ορατή στους φίλους μου</option><option value="hidden">Κρυφή</option></select></label><button type="button" id="save-privacy" class="cancel-coin">Αποθήκευση ιδιωτικότητας</button><div id="privacy-error" class="profile-error" role="alert"></div></section><div class="profile-stats" id="profile-stats"></div><div class="profile-error" id="profile-error" role="alert"></div><div class="profile-actions"><button type="button" id="logout-button" class="cancel-coin">Αποσύνδεση</button><button type="submit" class="new-coin-button">Αποθήκευση προφίλ</button></div></form></section>';
 const exploreModal = document.createElement('div');
 exploreModal.id = 'explore-modal';
 exploreModal.className = 'explore-modal';
@@ -409,7 +409,25 @@ function setAuthMode(mode) {
   document.querySelector('#auth-title').innerHTML = registering ? 'Η συλλογή σου<br />ξεκινά εδώ.' : 'Οι συλλογές<br />φέρνουν κοντά.';
   document.querySelector('.auth-name-field').hidden = !registering;
   document.querySelector('#auth-form [name="display_name"]').required = registering;
-  document.querySelector('#auth-form [name="password"]').autocomplete = registering ? 'new-password' : 'current-password';
+  const password = document.querySelector('#auth-form [name="password"]');
+  const identifier = document.querySelector('#auth-identifier');
+  password.autocomplete = registering ? 'new-password' : 'current-password';
+  password.minLength = cloudUsernamePassword ? (registering ? 15 : 1) : 12;
+  password.placeholder = cloudUsernamePassword && !registering ? '' : `Τουλάχιστον ${password.minLength} χαρακτήρες`;
+  if (cloudUsernamePassword) {
+    identifier.type = 'text';
+    identifier.autocomplete = 'username';
+    identifier.maxLength = registering ? 32 : 254;
+    identifier.placeholder = registering ? 'π.χ. collector_01' : '';
+    if (registering) {
+      identifier.pattern = '[a-zA-Z0-9][a-zA-Z0-9._\\-]{2,31}';
+      identifier.title = '3–32 λατινικοί χαρακτήρες, αριθμοί, τελείες, παύλες ή κάτω παύλες.';
+    } else {
+      identifier.removeAttribute('pattern');
+      identifier.removeAttribute('title');
+    }
+    document.querySelector('#auth-identifier-label').textContent = registering ? 'Όνομα χρήστη' : 'Όνομα χρήστη ή υπάρχον email';
+  }
   document.querySelector('#auth-submit').innerHTML = registering ? 'Δημιουργία λογαριασμού <span>→</span>' : 'Σύνδεση <span>→</span>';
   document.querySelector('#auth-switch').innerHTML = registering
     ? 'Έχεις ήδη λογαριασμό; <button type="button" id="auth-toggle">Συνδέσου</button>'
@@ -417,7 +435,7 @@ function setAuthMode(mode) {
   document.querySelector('#auth-error').textContent = '';
   document.querySelector('#auth-feedback').hidden = true;
   document.querySelector('#auth-feedback').textContent = '';
-  document.querySelector('#auth-help').hidden = registering;
+  document.querySelector('#auth-help').hidden = registering || cloudUsernamePassword;
   document.querySelector('#auth-toggle').addEventListener('click', () => setAuthMode(registering ? 'login' : 'register'));
 }
 
@@ -437,60 +455,6 @@ async function api(path, options = {}) {
   return data;
 }
 
-const emailCodeForm = document.querySelector('#email-code-form');
-const emailCodeInput = emailCodeForm.elements.code;
-const emailCodeSubmit = emailCodeForm.querySelector('[type="submit"]');
-const emailCodeResend = document.querySelector('#email-code-resend');
-const emailCodeChange = document.querySelector('#email-code-change');
-const emailCodeStatus = document.querySelector('#email-code-status');
-const emailCodeError = document.querySelector('#email-code-error');
-
-function showEmailCodeStep(verify) {
-  document.querySelector('#email-code-field').hidden = !verify;
-  document.querySelector('#email-code-actions').hidden = !verify;
-  emailCodeForm.elements.email.readOnly = verify;
-  emailCodeInput.required = verify;
-  emailCodeInput.value = '';
-  emailCodeSubmit.textContent = verify ? 'Επιβεβαίωση και σύνδεση' : 'Στείλε μου κωδικό';
-  emailCodeStatus.textContent = verify ? 'Έλεγξε το email σου για τον εξαψήφιο κωδικό.' : '';
-  emailCodeStatus.hidden = !verify;
-  emailCodeError.textContent = '';
-}
-
-async function submitEmailCode(verify) {
-  const controls = [emailCodeSubmit, emailCodeResend, emailCodeChange];
-  if (emailCodeSubmit.disabled) return;
-  controls.forEach(control => { control.disabled = true; });
-  emailCodeError.textContent = '';
-  const body = { email: emailCodeForm.elements.email.value.trim() };
-  if (verify) body.code = emailCodeInput.value;
-  try {
-    const result = await api(verify ? '/api/auth/verify' : '/api/auth/code', {
-      method: 'POST', body: JSON.stringify(body),
-    });
-    if (verify) {
-      await enterApp(result.user);
-    } else {
-      showEmailCodeStep(true);
-      emailCodeInput.focus();
-    }
-  } catch (error) {
-    emailCodeError.textContent = error.message;
-  } finally {
-    controls.forEach(control => { control.disabled = false; });
-  }
-}
-
-emailCodeForm.addEventListener('submit', event => {
-  event.preventDefault();
-  submitEmailCode(emailCodeInput.required);
-});
-emailCodeResend.addEventListener('click', () => submitEmailCode(false));
-emailCodeChange.addEventListener('click', () => {
-  showEmailCodeStep(false);
-  emailCodeForm.elements.email.focus();
-});
-
 document.querySelector('#auth-toggle').addEventListener('click', () => setAuthMode('register'));
 document.querySelector('#auth-form').addEventListener('submit', async event => {
   event.preventDefault();
@@ -499,7 +463,8 @@ document.querySelector('#auth-form').addEventListener('submit', async event => {
   const errorBox = document.querySelector('#auth-error');
   button.disabled = true;
   errorBox.textContent = '';
-  const body = { email: form.get('email'), password: form.get('password') };
+  const body = { password: form.get('password') };
+  body[cloudUsernamePassword ? 'username' : 'email'] = form.get('email');
   if (authMode === 'register') body.display_name = form.get('display_name');
   try {
     const result = await api(`/api/${authMode === 'register' ? 'register' : 'login'}`, { method: 'POST', body: JSON.stringify(body) });
@@ -1712,7 +1677,10 @@ async function openProfileModal() {
     const [{ profile, stats }, { privacy }] = await Promise.all([api('/api/profile'), api('/api/privacy')]);
     const form = document.querySelector('#profile-form');
     form.elements.display_name.value = profile.display_name;
-    form.elements.email.value = profile.email;
+    form.elements.email.type = cloudUsernamePassword ? 'text' : 'email';
+    form.elements.email.value = (cloudUsernamePassword ? profile.username : profile.email) || '';
+    document.querySelector('#profile-identifier-label').textContent = cloudUsernamePassword ? 'Όνομα χρήστη' : 'Email';
+    form.elements.email.closest('label').hidden = cloudUsernamePassword && !profile.username;
     form.elements.location.value = profile.location || '';
     form.elements.bio.value = profile.bio || '';
     document.querySelector('#privacy-profile').value = privacy.profile_visibility;
@@ -1776,11 +1744,6 @@ document.querySelector('#logout-button').addEventListener('click', async () => {
     document.querySelector('#auth-gate').hidden = false;
     document.querySelector('#auth-form').reset();
     setAuthMode('login');
-    if (!document.querySelector('#email-code-login').hidden) {
-      document.querySelector('#auth-help').hidden = true;
-      emailCodeForm.reset();
-      showEmailCodeStep(false);
-    }
     currentUser = null;
   } catch (error) { notify(error.message); }
 });
@@ -2289,7 +2252,7 @@ document.querySelector(`#${inputId}`).addEventListener('change', event => {
 
 async function fileAsDataUrl(file) {
   let imageFile = file;
-  if (cloudEmailCode) {
+  if (cloudUsernamePassword) {
     const image = await createImageBitmap(file);
     try {
       if (image.width * image.height > 24_000_000) throw new Error('Η φωτογραφία έχει υπερβολικά μεγάλες διαστάσεις.');
@@ -2402,20 +2365,14 @@ document.querySelector('#profile-button').addEventListener('click', event => {
 (async function initialize() {
   const invited = new URLSearchParams(window.location.search).get('invite') === '1';
   const config = await api('/api/auth/config').catch(() => null);
-  cloudEmailCode = config?.emailCode === true;
-  if (config?.emailCode) {
-    for (const selector of ['#auth-form', '#auth-help', '#auth-switch']) {
-      document.querySelector(selector).hidden = true;
-    }
-    document.querySelector('#email-code-login').hidden = false;
-    showEmailCodeStep(false);
-  }
+  cloudUsernamePassword = config?.usernamePassword === true;
+  if (cloudUsernamePassword) setAuthMode(invited ? 'register' : 'login');
   try {
     const { user } = await api('/api/me');
     await enterApp(user);
   } catch {
     document.querySelector('#auth-gate').hidden = false;
     document.querySelector('#app-shell').classList.remove('authenticated');
-    if (invited && !config?.emailCode) setAuthMode('register');
+    if (invited && !cloudUsernamePassword) setAuthMode('register');
   }
 })();

@@ -2,6 +2,7 @@
 
 import os
 from getpass import getpass
+from pathlib import Path
 
 import psycopg
 from psycopg import sql
@@ -37,6 +38,8 @@ def main():
         )
         owner.execute("GRANT SELECT ON coinbook_private.schema_migrations TO coinbook_app")
         owner.execute("GRANT USAGE ON ALL SEQUENCES IN SCHEMA coinbook_private TO coinbook_app")
+        password_schema = Path(__file__).with_name("supabase") / "migrations" / "202611280001_username_password.sql"
+        owner.execute(password_schema.read_text(encoding="utf-8"))
     print("Private schema and restricted coinbook_app role are ready.")
 
 

@@ -5,7 +5,8 @@ export type Db = postgres.TransactionSql;
 export type Data = Record<string, unknown>;
 export type User = {
   id: number;
-  email: string;
+  email: string | null;
+  username: string | null;
   display_name: string;
   is_moderator: boolean;
 };
@@ -19,21 +20,18 @@ export const db = postgres(Deno.env.get("COINBOOK_DATABASE_URL") ?? "", {
   connect_timeout: 10,
   types: { bigint: { to: 20, from: [20], serialize: String, parse: Number } },
 });
-export function supabase(clientIp?: string | null) {
-  return createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("COINBOOK_SUPABASE_SECRET_KEY")!,
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
-      global: { headers: clientIp ? { "Sb-Forwarded-For": clientIp } : {} },
+const supabase = createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("COINBOOK_SUPABASE_SECRET_KEY")!,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
-  );
-}
-export const bucket = supabase().storage.from(
+  },
+);
+export const bucket = supabase.storage.from(
   Deno.env.get("COINBOOK_SUPABASE_MEDIA_BUCKET") ?? "coinbook-media",
 );
 export const now = () => Math.floor(Date.now() / 1000);
@@ -87,10 +85,10 @@ export function id(value: unknown) {
   }
   return result;
 }
-export function moderator(email: string) {
+export function moderator(email: string | null) {
   const configured = Deno.env.get("COINBOOK_MODERATOR_EMAIL")?.trim()
     .toLowerCase();
-  return !!configured && email.toLowerCase() === configured;
+  return !!configured && email?.toLowerCase() === configured;
 }
 
 export async function blocked(sql: Db, first: number, second: number) {

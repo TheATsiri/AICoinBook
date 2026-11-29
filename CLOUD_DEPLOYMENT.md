@@ -1,6 +1,6 @@
 # Coinbook cloud deployment
 
-Use a new Supabase Free project for PostgreSQL, Auth, Storage, and the
+Use a new Supabase Free project for PostgreSQL, Storage, and the
 `coinbook-api` Edge Function. Deploy the web interface to Cloudflare Pages
 Free. A Pages Function forwards same-origin API and private media requests to
 Supabase. Coinbook's Python server remains available for local development and
@@ -10,11 +10,8 @@ database migration.
 
 1. Create a new Free project in Europe with the Data API disabled. Create a
    private bucket called `coinbook-media` with no public access policies.
-2. Enable email sign-ups and confirmations in Auth. Configure a verified SMTP
-   sender that can deliver to external addresses. Set the email OTP length to
-   six digits and the expiry to ten minutes. Put `{{ .Token }}` in both the
-   Magic Link and Confirm Signup templates and remove the sign-in links from
-   those templates. Enable Auth IP forwarding under Rate Limits.
+2. Leave the Supabase Auth email provider disabled. The Coinbook Edge Function
+   accepts usernames and passwords and does not send verification emails.
 3. Set `COINBOOK_CLOUD_MODE=1`, `COINBOOK_SUPABASE_URL` to the project HTTPS
    URL, `COINBOOK_SUPABASE_SECRET_KEY` to an `sb_secret_` key, and
    `COINBOOK_DATABASE_URL` to the owner connection URI for the Supabase
@@ -23,7 +20,9 @@ database migration.
    dependencies installed. Save the generated password you supply for
    `coinbook_app` in the secret manager. Use the restricted
    `coinbook_app.<project-ref>` transaction pooler login for the Edge Function
-   and retain the owner connection for migrations.
+   and retain the owner connection for migrations. For an existing installation,
+   apply `supabase/migrations/202611280001_username_password.sql` before
+   deploying the Edge Function.
 
 ## Data cutover
 
@@ -34,8 +33,9 @@ database migration.
 2. Run `python migrate_sqlite_to_postgres.py` to review counts. Run it again
    with `--apply` against the prepared, empty Supabase project using the owner
    connection. The import preserves IDs and verifies row counts and media
-   checksums. Users reclaim their existing accounts on their first verified
-   email-code sign-in.
+   checksums. It preserves the original salted password hashes. Imported users
+   can sign in with their original email and password or use the username shown
+   in their profile after signing in.
 3. Keep the verified local backup. If reverting after the public site accepts
    writes, pause those writes and reconcile the Supabase changes first.
 
@@ -63,7 +63,7 @@ database migration.
 
 ## Verify
 
-Set the `pages.dev` address as the Supabase Auth Site URL. Test sign-in from
-an external email address, returning-account ownership, sign-out, wrong and
-reused codes, and access to private images and messages. Verify that direct
-requests to the Edge Function without the shared secret receive HTTP 404.
+Test registration and sign-in with a username and password. Verify returning
+account ownership, incorrect-password rejection, sign-out, and access to private
+images and messages. Direct requests to the Edge Function without the shared
+secret should receive HTTP 404.

@@ -3,9 +3,6 @@ const maximumBody = 12 * 1024 * 1024;
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/media/')) return next();
-  if (url.pathname === '/api/auth/config' && request.method === 'GET') {
-    return Response.json({ emailCode: true }, { headers: { 'Cache-Control': 'no-store' } });
-  }
   if (!env.COINBOOK_FUNCTION_URL || !env.COINBOOK_EDGE_SECRET) {
     console.error('Coinbook Pages binding missing', {
       functionUrl: Boolean(env.COINBOOK_FUNCTION_URL),
