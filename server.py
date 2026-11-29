@@ -371,8 +371,8 @@ def send_account_link(email: str, purpose: str, token: str) -> str:
     query = urlencode({"mode": mode, "token": token})
     link = f"{COINBOOK_PUBLIC_URL}/account-action.html?{query}"
     if not SMTP_HOST:
-        action = "Επιβεβαίωση email" if mode == "verify" else "Ανάκτηση κωδικού"
-        print(f"\n[Coinbook τοπικό email] {action}: {link}\n")
+        action = "Verify email" if mode == "verify" else "Reset password"
+        print(f"\n[Coinbook local email] {action}: {link}\n")
         return "local"
     if not SMTP_FROM:
         raise RuntimeError("Έχει οριστεί SMTP server, αλλά λείπει το COINBOOK_SMTP_FROM.")
