@@ -1,0 +1,164 @@
+.demo-link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: .6rem 1.15rem;
+  border: 1px solid #b6d2c2;
+  border-radius: .75rem;
+  color: #205a42;
+  background: #edf5ef;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .18s ease, box-shadow .18s ease;
+}
+
+.demo-link:hover {
+  background: #e0efe5;
+  box-shadow: 0 3px 12px #205a4219;
+}
+
+.demo-link:focus-visible,
+.demo-page a:focus-visible,
+.demo-page button:focus-visible {
+  outline: 2px solid #205a42;
+  outline-offset: 3px;
+}
+
+.auth-demo-link {
+  display: flex;
+  margin-block-start: 1rem;
+}
+
+.demo-page {
+  background: radial-gradient(ellipse at top, #e6efe7, #f6f7f4 32rem);
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+
+.demo-header,
+.demo-main {
+  width: min(100% - 2rem, 76rem);
+  margin-inline: auto;
+}
+
+.demo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding-block: 1rem;
+}
+
+.demo-header .brand {
+  min-width: 0;
+}
+
+.demo-intro {
+  max-width: 42rem;
+  padding-block: clamp(1.25rem, 4vw, 3rem);
+}
+
+.demo-intro p,
+.demo-coin p {
+  margin-block: .45rem;
+}
+
+.demo-label {
+  color: #205a42;
+  font-size: .9rem;
+  font-weight: 750;
+}
+
+.demo-intro h1,
+.demo-coin h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  line-height: 1.15;
+}
+
+.demo-intro h1 {
+  font-size: clamp(2.15rem, 5vw, 3.75rem);
+}
+
+.demo-coins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+}
+
+.demo-coin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: clamp(.85rem, 2vw, 1.3rem);
+  border: 1px solid #dce7dc;
+  border-radius: 1.2rem;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.demo-coin h2 {
+  font-size: 1.35rem;
+}
+
+.demo-meta,
+.demo-credits,
+.demo-sides figcaption {
+  color: #4b6252;
+  font-size: .875rem;
+}
+
+.demo-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+  width: 100%;
+  margin-block: .65rem;
+}
+
+.demo-sides figure {
+  margin: 0;
+  text-align: center;
+}
+
+.demo-sides img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: .75rem;
+  background: #eef1ed;
+}
+
+.demo-sides figcaption {
+  margin-top: .35rem;
+}
+
+.demo-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
+  color: #205a42;
+  text-underline-offset: .2em;
+}
+
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  padding-block: .5rem 2rem;
+}
+
+.demo-link-primary {
+  color: #fff;
+  background: #205a42;
+}
+
+.demo-link-primary:hover {
+  background: #174632;
+}

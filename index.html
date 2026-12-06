@@ -2,21 +2,18 @@
 <html lang="el">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f6f7f4" />
     <meta name="description" content="Coinbook — η κοινότητα των συλλεκτών νομισμάτων." />
     <title>Coinbook — Η κοινότητα των συλλεκτών</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="auth.css" />
+    <link rel="stylesheet" href="auth.css?v=session-check" />
     <link rel="stylesheet" href="social.css" />
     <link rel="stylesheet" href="collection.css" />
-    <link rel="stylesheet" href="coin-photo.css" />
+    <link rel="stylesheet" href="coin-photo.css?v=full-preview" />
     <link rel="stylesheet" href="photo-action.css" />
-    <link rel="stylesheet" href="two-sided-coin.css" />
-    <link rel="stylesheet" href="coin-catalog.css" />
+    <link rel="stylesheet" href="two-sided-coin.css?v=full-preview" />
+    <link rel="stylesheet" href="coin-catalog.css?v=aligned-actions" />
     <link rel="stylesheet" href="sharing.css" />
     <link rel="stylesheet" href="profiles-explore.css" />
     <link rel="stylesheet" href="readable-community.css" />
@@ -24,25 +21,41 @@
     <link rel="stylesheet" href="full-coin-images.css" />
     <link rel="stylesheet" href="comment-link.css" />
     <link rel="stylesheet" href="messaging.css" />
-    <link rel="stylesheet" href="moderation.css" />
+    <link rel="stylesheet" href="moderation.css?v=language-picker" />
     <link rel="stylesheet" href="account-actions.css" />
     <link rel="stylesheet" href="post-media.css" />
+    <link rel="stylesheet" href="legal.css" />
+    <link rel="stylesheet" href="mobile.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="language.css?v=flags" />
+    <link rel="stylesheet" href="demo.css" />
   </head>
   <body>
-    <section class="auth-gate" id="auth-gate" aria-labelledby="auth-title">
+    <div class="session-check" id="session-check">
+      <p id="session-check-message" role="status">Φόρτωση Coinbook…</p>
+      <button type="button" id="session-check-retry" hidden>Δοκίμασε ξανά</button>
+    </div>
+    <section class="auth-gate" id="auth-gate" aria-labelledby="auth-title" hidden>
       <div class="auth-decoration"><div class="auth-orbit orbit-one"></div><div class="auth-orbit orbit-two"></div><div class="auth-medallion"><span>✳</span></div><div class="auth-note">ΙΣΤΟΡΙΕΣ ΠΟΥ ΧΩΡΟΥΝ<br />ΣΤΗΝ ΠΑΛΑΜΗ ΣΟΥ</div></div>
       <div class="auth-panel"><a class="brand auth-brand" href="#home"><span class="brand-mark">c</span><span>coinbook<span class="brand-period">.</span></span></a><div class="auth-eyebrow">ΚΑΛΩΣ ΗΡΘΕΣ ΣΤΗΝ ΚΟΙΝΟΤΗΤΑ</div><h1 id="auth-title">Οι συλλογές<br />φέρνουν κοντά.</h1><p class="auth-description">Μοιράσου όσα αγαπάς με ανθρώπους που βλέπουν την ίδια ιστορία σε κάθε νόμισμα.</p>
         <form id="auth-form" class="auth-form"><label class="auth-name-field" hidden>Το όνομά σου<input name="display_name" type="text" autocomplete="name" maxlength="60" placeholder="π.χ. Αλέξανδρος Νικολάου" /></label><label><span id="auth-identifier-label">Email</span><input id="auth-identifier" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com" /></label><label>Κωδικός πρόσβασης<input name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128" placeholder="Τουλάχιστον 12 χαρακτήρες" /></label><div class="auth-error" id="auth-error" role="alert"></div><button class="auth-submit" type="submit" id="auth-submit">Σύνδεση <span>→</span></button></form>
         <div id="auth-feedback" class="auth-feedback" role="status" hidden></div><div id="auth-help" class="auth-help"><button type="button" id="forgot-password">Ξέχασες τον κωδικό;</button><button type="button" id="resend-verification">Επαναποστολή επιβεβαίωσης email</button></div>
         <div class="auth-switch" id="auth-switch">Δεν έχεις λογαριασμό; <button type="button" id="auth-toggle">Δημιούργησε λογαριασμό</button></div>
+        <a class="demo-link auth-demo-link" href="/demo.html">Δες μια συλλογή</a>
         <div class="auth-footnote">Ασφαλής σύνδεση · Η συλλογή σου, ο δικός σου χώρος</div>
+        <div class="language-picker" data-language-picker role="group" aria-label="Γλώσσα" hidden></div>
+        <nav class="site-information-links" aria-label="Πληροφορίες για το Coinbook">
+          <a href="/legal.html#about">Σχετικά</a>
+          <a href="/legal.html#guidelines">Οδηγίες κοινότητας</a>
+          <a href="/legal.html#privacy">Απόρρητο</a>
+        </nav>
       </div>
     </section>
     <div class="app-shell" id="app-shell">
       <header class="topbar">
         <a class="brand" href="#home" aria-label="Coinbook αρχική"><span class="brand-mark">c</span><span>coinbook<span class="brand-period">.</span></span></a>
-        <label class="search-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="search" placeholder="Αναζήτησε νομίσματα, συλλέκτες..." /><kbd>⌘ K</kbd></label>
-        <div class="top-actions"><button class="icon-button" aria-label="Ειδοποιήσεις" id="notification-button"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i class="notification-dot"></i></button><button class="profile-chip" id="profile-button"><span class="avatar avatar-you">Α</span><span>Αλέξανδρος</span><svg class="chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button></div>
+        <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="search" aria-label="Αναζήτηση στην αρχική ροή" placeholder="Αναζήτηση στη ροή…" /><kbd>⌘ K</kbd></label>
+        <div class="top-actions"><div class="language-picker" data-language-picker role="group" aria-label="Γλώσσα" hidden></div><button class="icon-button" aria-label="Ειδοποιήσεις" id="notification-button"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i class="notification-dot"></i></button><button class="profile-chip" id="profile-button"><span class="avatar avatar-you">Α</span><span>Αλέξανδρος</span><svg class="chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button></div>
       </header>
       <main class="layout" id="home">
         <aside class="left-sidebar">
@@ -66,19 +79,41 @@
             <article class="post-card card" data-search="μαρία κωνσταντίνου ελληνικό 20 δραχμές 1960 νόμισμα συλλογή"><div class="post-header"><div class="avatar avatar-blue">Μ</div><div class="post-byline"><strong>Μαρία Κωνσταντίνου <span class="verified">✓</span></strong><span>Συλλέκτρια Ελληνικών Νομισμάτων <b>·</b> 24 λεπτά</span></div><button class="dots post-dots" aria-label="Περισσότερα">···</button></div><p class="post-copy">Μια μικρή ομορφιά που μόλις μπήκε στη συλλογή μου! ✨ Το <strong>20 δραχμές του 1960</strong> με τον βασιλιά Παύλο — η λεπτομέρεια στο πορτρέτο είναι απίθανη. Το έχει κάποιος άλλος σε καλύτερη κατάσταση;</p><div class="coin-art coin-art-silver"><div class="coin-inner"><span class="coin-year">1960</span><span class="coin-symbol">✿</span><span class="coin-legend">ΕΛΛΗΝΙΚΗ ΔΗΜΟΚΡΑΤΙΑ</span></div><div class="coin-caption">20 ΔΡΑΧΜΕΣ</div></div><div class="post-tags"><span>#ΕλληνικάΝομίσματα</span><span>#20Δραχμές</span><span>#ΝέαΠροσθήκη</span></div><div class="post-stats"><span>♡ 28 αγαπημένα</span><span>12 σχόλια</span></div><div class="post-actions"><button class="like-button"><span>♡</span> Μου αρέσει</button><button class="comment-button"><span>◯</span> Σχόλιο</button><button class="share-action"><span>↗</span> Κοινοποίηση</button></div><div class="comment-preview"><span class="avatar avatar-tiny avatar-terra">Γ</span><span><strong>Γιώργος Π.</strong> Πανέμορφο εύρημα! Έχω κι εγώ την ίδια έκδοση 😍</span></div></article>
             <article class="post-card card" data-search="νίκος παπαδόπουλος νόμισμα ευρώ αναμνηστικό συλλέκτης 2004"><div class="post-header"><div class="avatar avatar-terra">Ν</div><div class="post-byline"><strong>Νίκος Παπαδόπουλος <span class="verified">✓</span></strong><span>Συλλέκτης Ευρώ <b>·</b> 1 ώρα</span></div><button class="dots post-dots" aria-label="Περισσότερα">···</button></div><p class="post-copy">Ποιο είναι το αγαπημένο σας αναμνηστικό νόμισμα των <strong>2€ από τους Ολυμπιακούς του 2004;</strong> Για μένα το πρώτο ελληνικό παραμένει ασυναγώνιστο. Μοιραστείτε φωτογραφίες! 🏛️</p><div class="post-tags"><span>#Αναμνηστικά2Ευρώ</span><span>#Αθήνα2004</span></div><div class="post-stats"><span>♡ 16 αγαπημένα</span><span>8 σχόλια</span></div><div class="post-actions"><button class="like-button"><span>♡</span> Μου αρέσει</button><button class="comment-button"><span>◯</span> Σχόλιο</button><button class="share-action"><span>↗</span> Κοινοποίηση</button></div></article>
           </div><div class="empty-state card" id="empty-state" hidden><div>⌕</div><strong>Δεν βρέθηκαν δημοσιεύσεις</strong><span>Δοκίμασε διαφορετική αναζήτηση.</span></div>
-          <footer>Φτιαγμένο με φροντίδα για όσους βλέπουν ιστορίες σε κάθε νόμισμα. <span>✳</span></footer>
+          <footer>
+            <nav class="site-information-links" aria-label="Πληροφορίες για το Coinbook">
+              <a href="/legal.html#about">Σχετικά</a>
+              <a href="/legal.html#guidelines">Οδηγίες κοινότητας</a>
+              <a href="/legal.html#privacy">Απόρρητο</a>
+            </nav>
+          </footer>
         </section>
         <aside class="right-sidebar"><section class="requests-card card"><div class="widget-heading"><div><span class="widget-eyebrow">ΝΕΕΣ ΓΝΩΡΙΜΙΕΣ</span><h3>Αιτήματα φιλίας <span class="request-number">2</span></h3></div><button class="text-link" id="all-requests">Όλα</button></div><div class="request-row" data-request="1"><div class="avatar avatar-lilac">Κ</div><div class="request-info"><strong>Κώστας Μανώλης</strong><span>Συλλέγει αρχαία νομίσματα</span><small>3 κοινοί φίλοι</small></div><button class="accept-request" aria-label="Αποδοχή αιτήματος">+</button><button class="decline-request" aria-label="Απόρριψη αιτήματος">×</button></div><div class="request-row" data-request="2"><div class="avatar avatar-olive">Δ</div><div class="request-info"><strong>Δημήτρης Λ.</strong><span>Λάτρης των νομισμάτων ευρώ</span><small>1 κοινός φίλος</small></div><button class="accept-request" aria-label="Αποδοχή αιτήματος">+</button><button class="decline-request" aria-label="Απόρριψη αιτήματος">×</button></div><button class="all-friends-button" id="find-friends">Βρες συλλέκτες σαν εσένα <span>→</span></button></section>
           <section class="featured-card"><div class="featured-glow"></div><span class="featured-badge">✦ ΕΠΙΛΟΓΗ ΤΗΣ ΕΒΔΟΜΑΔΑΣ</span><div class="featured-coin"><div class="featured-coin-inner"><span>ΕΥΡΩ</span><b>2</b><span>2024</span></div></div><h3>Κάθε νόμισμα<br />κρύβει μια ιστορία.</h3><p>Πες τη δική σου στην κοινότητα.</p><button id="start-story">Μοιράσου μια ιστορία <span>↗</span></button></section>
           <div class="right-online"><div class="online-title">Η ΠΑΡΕΑ ΣΟΥ <span class="online-now"><i></i> 4 online</span></div><div class="avatar-stack"><span class="avatar avatar-small avatar-blue">Μ</span><span class="avatar avatar-small avatar-terra">Γ</span><span class="avatar avatar-small avatar-lilac">Ε</span><span class="avatar avatar-small avatar-olive">+1</span></div><div class="online-note">Οι φίλοι σου ανακαλύπτουν νομίσματα τώρα.</div></div>
-          <div class="mini-links"><a href="#about">Σχετικά</a><a href="#guidelines">Οδηγίες κοινότητας</a><a href="#privacy">Απόρρητο</a><span>© 2026 Coinbook</span></div></aside>
+        </aside>
       </main>
-      <nav class="mobile-nav"><button class="selected" data-view="feed">⌂<span>Αρχική</span></button><button data-view="friends">♧<span>Φίλοι</span></button><button data-view="explore">⌕<span>Εξερεύνηση</span></button><button data-view="messages">▤<span>Μηνύματα</span></button></nav>
+      <nav class="mobile-nav" aria-label="Κύρια πλοήγηση">
+        <button class="selected" data-view="feed"><span class="mobile-nav-icon" aria-hidden="true">⌂</span><span>Αρχική</span></button>
+        <button data-view="friends"><span class="mobile-nav-icon" aria-hidden="true">♧</span><span>Φίλοι</span></button>
+        <button data-view="collection"><span class="mobile-nav-icon" aria-hidden="true">◎</span><span>Συλλογή</span></button>
+        <button data-view="explore"><span class="mobile-nav-icon" aria-hidden="true">⌕</span><span>Εξερεύνηση</span></button>
+        <button data-view="messages"><span class="mobile-nav-icon" aria-hidden="true">▤</span><span>Μηνύματα</span></button>
+      </nav>
       <div class="toast" id="toast" role="status"></div>
     </div>
     <div class="friend-modal" id="friend-modal" hidden><section class="friend-dialog" role="dialog" aria-modal="true" aria-labelledby="friend-dialog-title"><button class="friend-modal-close" id="friend-modal-close" aria-label="Κλείσιμο">×</button><span class="widget-eyebrow">ΒΡΕΣ ΤΗΝ ΠΑΡΕΑ ΣΟΥ</span><h2 id="friend-dialog-title">Αναζήτησε συλλέκτες</h2><p>Γράψε το όνομα ενός μέλους για να συνδεθείτε.</p><input id="friend-search" type="search" placeholder="Αναζήτηση με όνομα..." autocomplete="off" /><div class="friend-results" id="friend-results"><span>Πληκτρολόγησε τουλάχιστον 2 χαρακτήρες.</span></div></section></div>
     <div class="members-modal" id="members-modal" hidden><section class="members-dialog" role="dialog" aria-modal="true" aria-labelledby="members-title"><button class="friend-modal-close" id="members-close" aria-label="Κλείσιμο">×</button><span class="widget-eyebrow">Η ΣΥΛΛΕΚΤΙΚΗ ΠΑΡΕΑ</span><h2 id="members-title">Συλλογές φίλων</h2><p>Οι φίλοι βλέπουν τις συλλογές που έχουν επιλέξει να μοιραστούν.</p><button class="friend-requests-access" id="show-friend-requests" type="button">Αιτήματα φιλίας <span id="member-request-count">0</span></button><section class="friend-requests-panel" id="friend-requests-panel" hidden><h3>Εκκρεμή αιτήματα</h3><div id="member-requests" class="member-list"></div></section><div class="member-browser"><section><h3>Φίλοι</h3><div id="member-friends" class="member-list"></div></section><section><h3>Συλλογές</h3><div id="member-collections" class="member-list"><span class="member-empty">Επίλεξε φίλο για να δεις τις συλλογές του.</span></div></section><section class="member-coins-section"><h3 id="member-coins-title">Νομίσματα</h3><div id="member-coins" class="member-coins"><span class="member-empty">Επίλεξε συλλογή για να δεις τα νομίσματα.</span></div></section></div></section></div>
     <div class="collection-modal" id="collection-modal" hidden><section class="collection-dialog" role="dialog" aria-modal="true" aria-labelledby="collection-title"><button class="friend-modal-close" id="collection-modal-close" aria-label="Κλείσιμο">×</button><span class="widget-eyebrow">Ο ΠΡΟΣΩΠΙΚΟΣ ΣΟΥ ΚΑΤΑΛΟΓΟΣ</span><div class="collection-heading"><div><h2 id="collection-title">Η συλλογή μου</h2><p>Κατέγραψε τις λεπτομέρειες κάθε νομίσματος.</p></div><div class="collection-heading-actions"><button class="delete-collection-button" id="delete-collection" hidden>Διαγραφή συλλογής</button><button class="new-coin-button" id="new-coin">＋ Προσθήκη νομίσματος</button></div></div><div class="coin-form-wrap" id="coin-form-wrap" hidden><form id="coin-form" class="coin-form"><label>Όνομα νομίσματος<input name="name" required maxlength="80" placeholder="π.χ. 20 δραχμές" /></label><div class="coin-form-grid"><label>Χώρα / περιοχή<input name="country" required maxlength="60" placeholder="Ελλάδα" /></label><label>Έτος<input name="year" type="number" min="-5000" max="2200" placeholder="1960" /></label><label>Ονομαστική αξία<input name="denomination" required maxlength="40" placeholder="20 δραχμές" /></label><label>Κατάσταση<select name="condition" required><option value="">Επίλεξε...</option><option>Ακυκλοφόρητο</option><option>Εξαιρετικό</option><option>Πολύ καλό</option><option>Καλό</option><option>Μέτριο</option></select></label></div><label>Συλλογή<select name="collection_choice" required><option value="">Επίλεξε συλλογή...</option><option value="__new_collection__">＋ Δημιουργία νέας συλλογής</option></select></label><label id="new-collection-field" hidden>Όνομα νέας συλλογής<input name="new_collection_name" maxlength="60" placeholder="π.χ. Ευρωπαϊκά νομίσματα" /></label><label>Σημειώσεις<textarea name="description" maxlength="600" placeholder="Λεπτομέρειες, ιστορία ή προέλευση..."></textarea></label><label class="coin-photo-upload">Φωτογραφία νομίσματος<input id="coin-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" /><span>JPG, PNG ή WebP · έως 4 MB</span></label><img id="coin-photo-preview" class="coin-photo-preview" alt="Προεπισκόπηση φωτογραφίας νομίσματος" hidden /><div class="coin-form-error" id="coin-form-error" role="alert"></div><div class="coin-form-actions"><button type="button" class="cancel-coin" id="cancel-coin">Ακύρωση</button><button type="submit" class="new-coin-button">Αποθήκευση νομίσματος</button></div></form></div><div id="coin-list" class="coin-list"></div></section></div>
-    <script src="app.js"></script>
+    <dialog id="coin-delete-dialog" class="coin-delete-dialog" aria-labelledby="coin-delete-title" aria-describedby="coin-delete-message">
+      <h2 id="coin-delete-title">Διαγραφή νομίσματος</h2>
+      <p id="coin-delete-message"></p>
+      <form method="dialog" class="coin-detail-actions">
+        <button type="submit" class="cancel-coin" value="cancel" autofocus>Ακύρωση</button>
+        <button type="submit" class="delete-collection-button" value="delete">Διαγραφή</button>
+      </form>
+    </dialog>
+    <script src="translations-en.js?v=collection-demo"></script>
+    <script src="language.js?v=flags"></script>
+    <script type="module" src="app.js?v=auto-catalog-english"></script>
   </body>
 </html>

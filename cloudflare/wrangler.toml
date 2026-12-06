@@ -4,3 +4,6 @@ compatibility_date = "2026-11-28"
 
 [env.production.vars]
 COINBOOK_FUNCTION_URL = "https://mxdkalcqelvodjztvbfv.supabase.co/functions/v1/coinbook-api"
+
+[env.production.ai]
+binding = "COINBOOK_TRANSLATION"

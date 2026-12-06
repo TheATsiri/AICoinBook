@@ -1,0 +1,91 @@
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px;
+  border: 1px solid var(--line, #dce8e1);
+  border-radius: 11px;
+  background-color: #f0f7f2;
+}
+
+.auth-panel .language-picker {
+  display: flex;
+  width: fit-content;
+  margin: .5rem auto;
+}
+
+.language-picker[hidden],
+.auth-panel .language-picker[hidden] {
+  display: none;
+}
+
+.language-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 32px;
+  padding: .25rem .4rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #145241;
+  background: transparent;
+  font: 600 .75rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.language-choice[aria-pressed="true"] {
+  border-color: #9abfae;
+  background: #fff;
+  box-shadow: 0 1px 3px #14524121;
+}
+
+.language-choice:hover {
+  background: #e2f0e9;
+}
+
+.language-choice::before {
+  content: "";
+  width: 20px;
+  height: 14px;
+  flex: none;
+  border-radius: 2px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% auto;
+}
+
+.language-choice[data-language="el"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 18'%3E%3Cpath fill='%230d5eaf' d='M0 0h27v18H0z'/%3E%3Cpath stroke='white' stroke-width='2' d='M10 3h17M0 7h27M0 11h27M0 15h27'/%3E%3Cpath fill='%230d5eaf' d='M0 0h10v10H0z'/%3E%3Cpath stroke='white' stroke-width='2' d='M0 5h10M5 0v10'/%3E%3C/svg%3E");
+}
+
+.language-choice[data-language="en"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cpath fill='%23012169' d='M0 0h60v30H0z'/%3E%3Cpath stroke='white' stroke-width='6' d='M0 0l60 30m0-30L0 30'/%3E%3Cpath fill='%23c8102e' d='M0 0v2.2l25.6 12.8 4.4-0.1zM60 0h-4.5L30 12.7V15zM60 30v-2.2L34.4 15H30zM0 30h4.5L30 17.3V15z'/%3E%3Cpath stroke='white' stroke-width='10' d='M30 0v30M0 15h60'/%3E%3Cpath stroke='%23c8102e' stroke-width='6' d='M30 0v30M0 15h60'/%3E%3C/svg%3E");
+}
+
+.site-information-page .language-picker {
+  float: inline-end;
+}
+
+@media (max-width: 650px) {
+  .language-choice {
+    min-height: 44px;
+    font-size: .875rem;
+  }
+
+  .topbar .language-choice {
+    min-width: 44px;
+    padding-inline: .25rem;
+  }
+
+  .topbar .language-choice span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

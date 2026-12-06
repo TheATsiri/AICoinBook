@@ -1,0 +1,355 @@
+.catalog-filter,
+.mobile-pane-back,
+.chat-empty[hidden] {
+  display: none;
+}
+
+.coin-entry-title {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 961px) and (max-width: 1180px) {
+  .layout {
+    grid-template-columns: 200px minmax(0, 1fr) 250px;
+  }
+}
+
+@media (max-width: 650px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .5rem;
+    height: auto;
+    padding: calc(.5rem + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) .5rem max(12px, env(safe-area-inset-left));
+  }
+
+  .topbar .search-box {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 .75rem;
+    border: 1px solid var(--line);
+    background: #f8f9f6;
+  }
+
+  .topbar .search-box input {
+    display: block;
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .top-actions {
+    margin-left: 0;
+  }
+
+  .layout {
+    padding: 1rem max(12px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: auto;
+    min-height: calc(60px + env(safe-area-inset-bottom));
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+
+  .mobile-nav button {
+    min-width: 0;
+    min-height: 52px;
+    justify-content: center;
+    padding: .25rem .125rem;
+    color: #53665b;
+  }
+
+  .mobile-nav button span {
+    font-size: .6875rem;
+  }
+
+  .mobile-nav button .mobile-nav-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .mobile-nav button.selected {
+    font-weight: 700;
+  }
+
+  .toast {
+    bottom: calc(75px + env(safe-area-inset-bottom));
+  }
+
+  .auth-gate {
+    grid-template-rows: auto 1fr;
+  }
+
+  .auth-decoration {
+    min-height: 112px;
+    height: min(23dvh, 174px);
+  }
+
+  .auth-note {
+    display: none;
+  }
+
+  .auth-panel {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+
+  .auth-description,
+  .auth-form label,
+  .auth-switch,
+  .auth-switch button,
+  .site-information-links a {
+    font-size: .875rem;
+  }
+
+  .auth-form input,
+  .composer-editor,
+  .coin-form input:not([type="file"]),
+  .coin-form select,
+  .coin-form textarea,
+  .catalog-filter select,
+  .coin-visibility-control select,
+  .profile-form :is(input, select, textarea),
+  .messages-dialog textarea,
+  .explore-dialog input,
+  .friend-dialog input {
+    font-size: 16px;
+  }
+
+  .auth-form input,
+  .coin-form :is(input:not([type="file"]), select, textarea),
+  .profile-form :is(input, select, textarea) {
+    min-height: 44px;
+  }
+
+  .welcome-row h1,
+  .post-copy,
+  .coin-entry-description,
+  .coin-detail-description,
+  .conversation-copy strong {
+    overflow-wrap: anywhere;
+  }
+
+  .post-copy {
+    font-size: .9375rem;
+    line-height: 1.55;
+  }
+
+  .composer-bottom,
+  .post-actions {
+    flex-wrap: wrap;
+    min-height: 44px;
+    height: auto;
+  }
+
+  .site-information-links {
+    row-gap: 0;
+  }
+
+  .site-information-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .top-actions button,
+  .circle-action,
+  .composer-bottom button,
+  .post-actions button,
+  .friend-modal-close,
+  .new-coin-button,
+  .delete-collection-button,
+  .edit-coin-button,
+  .cancel-coin,
+  .coin-photo-action {
+    min-height: 44px;
+  }
+
+  .top-actions button,
+  .friend-modal-close {
+    min-width: 44px;
+  }
+
+  .collection-modal,
+  .messages-modal,
+  .notifications-modal,
+  .profile-modal,
+  .explore-modal,
+  .members-modal,
+  .friend-modal {
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+
+  .collection-dialog,
+  .messages-dialog,
+  .notifications-dialog,
+  .profile-dialog,
+  .explore-dialog,
+  .members-dialog,
+  .friend-dialog {
+    min-width: 0;
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+    overscroll-behavior: contain;
+  }
+
+  .collection-dialog {
+    padding: 1rem .75rem;
+  }
+
+  .collection-heading {
+    display: block;
+    margin-block: .75rem;
+  }
+
+  .collection-heading h2 {
+    padding-inline-end: 2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .collection-heading-actions {
+    gap: .5rem;
+    margin-block-start: .5rem;
+  }
+
+  .catalog-filter {
+    display: grid;
+    gap: .375rem;
+    margin-block: .75rem;
+    color: #345742;
+    font-size: .875rem;
+    font-weight: 700;
+  }
+
+  .catalog-filter select {
+    width: 100%;
+    min-height: 44px;
+    padding: .5rem;
+    border: 1px solid #d6e0d6;
+    border-radius: .5rem;
+    color: var(--ink);
+    background: white;
+  }
+
+  .collection-dialog:has(.coin-form-wrap:not([hidden])) .catalog-filter,
+  .coin-catalog-layout:not([data-mobile-details]) .coin-detail-pane,
+  .coin-catalog-layout[data-mobile-details] .coin-list {
+    display: none;
+  }
+
+  .coin-catalog-layout .coin-list {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .coin-entry-title {
+    min-height: 44px;
+    font-size: .9375rem;
+  }
+
+  .coin-form label,
+  .coin-entry-meta,
+  .coin-detail-heading p,
+  .coin-detail-description,
+  .coin-detail-side figcaption,
+  .coin-photo-action,
+  .new-coin-button,
+  .cancel-coin {
+    font-size: .8125rem;
+  }
+
+  .coin-form label,
+  .coin-form-grid,
+  .coin-image-slot {
+    min-width: 0;
+  }
+
+  .coin-photo-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coin-detail-description {
+    max-height: none;
+  }
+
+  .coin-detail-side img,
+  .coin-detail-empty-photo {
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .mobile-pane-back {
+    display: block;
+    width: fit-content;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    border: 0;
+    border-radius: .5rem;
+    color: #205a42;
+    background: #e8f0e9;
+    font: 700 .875rem/1.3 system-ui, sans-serif;
+  }
+
+  .coin-detail-pane .mobile-pane-back {
+    margin-bottom: .75rem;
+  }
+
+  .messages-dialog {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .messages-layout {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    height: min(70dvh, 620px);
+  }
+
+  .messages-layout:not(:has(.chat-active:not([hidden]))) .chat-pane,
+  .messages-layout:has(.chat-active:not([hidden])) .conversation-sidebar {
+    display: none;
+  }
+
+  .conversation-sidebar {
+    border-right: 0;
+  }
+
+  .conversation-item {
+    min-height: 44px;
+    align-items: center;
+    flex-direction: row;
+  }
+
+  .conversation-copy > span {
+    max-width: none;
+  }
+
+  .conversation-unread {
+    position: static;
+    margin: 0;
+  }
+
+  .chat-active .mobile-pane-back {
+    margin: .375rem .5rem 0;
+  }
+
+  .chat-form textarea {
+    min-width: 0;
+  }
+
+  .chat-form button,
+  .new-conversation-button {
+    min-height: 44px;
+  }
+}

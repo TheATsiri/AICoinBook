@@ -1,3 +1,4 @@
+const { text: t, serverMessage } = CoinbookLanguage;
 const params = new URLSearchParams(window.location.search);
 const mode = params.get('mode');
 const token = params.get('token') || '';
@@ -11,22 +12,22 @@ const confirmField = document.querySelector('#confirm-password-field');
 window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
 
 if (token.length < 30 || token.length > 100 || !['verify', 'reset'].includes(mode)) {
-  document.querySelector('#action-title').textContent = 'Ο σύνδεσμος δεν είναι έγκυρος';
-  document.querySelector('#action-description').textContent = 'Άνοιξε ξανά τον σύνδεσμο ή ζήτησε νέο από την οθόνη σύνδεσης.';
+  document.querySelector('#action-title').textContent = t('Ο σύνδεσμος δεν είναι έγκυρος');
+  document.querySelector('#action-description').textContent = t('Άνοιξε ξανά τον σύνδεσμο ή ζήτησε νέο από την οθόνη σύνδεσης.');
 } else {
   form.hidden = false;
   if (mode === 'verify') {
-    document.querySelector('#action-title').textContent = 'Επιβεβαίωση email';
-    document.querySelector('#action-description').textContent = 'Πάτησε το κουμπί για να επιβεβαιώσεις τη διεύθυνση email του Coinbook.';
-    submit.textContent = 'Επιβεβαίωση email';
+    document.querySelector('#action-title').textContent = t('Επιβεβαίωση email');
+    document.querySelector('#action-description').textContent = t('Πάτησε το κουμπί για να επιβεβαιώσεις τη διεύθυνση email του Coinbook.');
+    submit.textContent = t('Επιβεβαίωση email');
   } else {
-    document.querySelector('#action-title').textContent = 'Νέος κωδικός πρόσβασης';
-    document.querySelector('#action-description').textContent = 'Διάλεξε νέο κωδικό τουλάχιστον 12 χαρακτήρων. Ο σύνδεσμος ισχύει για 30 λεπτά.';
+    document.querySelector('#action-title').textContent = t('Νέος κωδικός πρόσβασης');
+    document.querySelector('#action-description').textContent = t('Διάλεξε νέο κωδικό τουλάχιστον 12 χαρακτήρων. Ο σύνδεσμος ισχύει για 30 λεπτά.');
     passwordField.hidden = false;
     confirmField.hidden = false;
     document.querySelector('#new-password').required = true;
     document.querySelector('#confirm-password').required = true;
-    submit.textContent = 'Αποθήκευση νέου κωδικού';
+    submit.textContent = t('Αποθήκευση νέου κωδικού');
   }
 }
 
@@ -42,7 +43,7 @@ form.addEventListener('submit', async event => {
     const password = document.querySelector('#new-password').value;
     const confirmation = document.querySelector('#confirm-password').value;
     if (password !== confirmation) {
-      message.textContent = 'Οι δύο κωδικοί δεν είναι ίδιοι.';
+      message.textContent = t('Οι δύο κωδικοί δεν είναι ίδιοι.');
       message.classList.add('error');
       return;
     }
@@ -58,12 +59,12 @@ form.addEventListener('submit', async event => {
       body: JSON.stringify(body),
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Δεν ήταν δυνατή η ολοκλήρωση της ενέργειας.');
-    message.textContent = result.message;
+    if (!response.ok) throw new Error(serverMessage(result.error, t('Δεν ήταν δυνατή η ολοκλήρωση της ενέργειας.')));
+    message.textContent = serverMessage(result.message, t('Η ενέργεια ολοκληρώθηκε με επιτυχία.'));
     form.hidden = true;
-    document.querySelector('#action-description').textContent = 'Η ενέργεια ολοκληρώθηκε με επιτυχία.';
+    document.querySelector('#action-description').textContent = t('Η ενέργεια ολοκληρώθηκε με επιτυχία.');
   } catch (error) {
-    message.textContent = error.message || 'Δεν υπάρχει σύνδεση με τον server του Coinbook.';
+    message.textContent = error.message || t('Δεν υπάρχει σύνδεση με τον server του Coinbook.');
     message.classList.add('error');
   } finally { submit.disabled = false; }
 });

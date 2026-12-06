@@ -67,3 +67,32 @@ Test registration and sign-in with a username and password. Verify returning
 account ownership, incorrect-password rejection, sign-out, and access to private
 images and messages. Direct requests to the Edge Function without the shared
 secret should receive HTTP 404.
+
+## Monitor availability
+
+After deploying the Pages Function, use `GET /api/health` for availability
+checks. It returns HTTP 200 with `{"ok":true}` when the Pages proxy can
+reach the Edge Function and the database passes its schema check. A failed
+check returns HTTP 503 with `{"ok":false}`. Responses are uncached and the
+probe requires no user session. The homepage and readiness probe can also
+be checked together from the repository root.
+
+```powershell
+node cloudflare/check-health.mjs
+```
+
+Pass a preview URL as the first argument to check that deployment. The script
+exits with a nonzero status if either check fails.
+
+## English catalog
+
+When Cloudflare Workers AI is bound as `COINBOOK_TRANSLATION`, Pages can
+translate Greek catalog text from successful, authorized responses when a
+signed-in user chooses English. The service uses the `@cf/meta/m2m100-1.2b`
+model. Review the
+[Workers AI free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+before enabling the binding on a different account.
+
+The browser uses the original text if translation is unavailable. The application
+serves accurate English translations for the reference catalog locally and keeps
+original values for edits and API requests.

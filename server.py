@@ -447,7 +447,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
         super().end_headers()
 
     def json_response(self, status: int, payload: object, extra_headers: dict[str, str] | None = None) -> None:
@@ -1811,10 +1811,19 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             path = "/index.html"
         target = (ROOT / path.lstrip("/")).resolve()
-        if ROOT not in target.parents or not target.is_file() or target.suffix not in (".html", ".css", ".js"):
+        content_types = {
+            ".html": "text/html; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".js": "text/javascript; charset=utf-8",
+        }
+        content_type = content_types.get(target.suffix)
+        if target.parent == ROOT and path == f"/{target.name}" and re.fullmatch(
+            r"demo-(syracuse|lysimachus|antiochus)-(front|back)\.webp", target.name
+        ):
+            content_type = "image/webp"
+        if ROOT not in target.parents or not target.is_file() or not content_type:
             self.send_error(404)
             return
-        content_type = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}[target.suffix]
         raw = target.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", content_type)

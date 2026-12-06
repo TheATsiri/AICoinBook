@@ -23,7 +23,7 @@
 .members-member-actions[hidden] { display: none; }
 .members-member-actions button[hidden] { display: none; }
 .members-member-actions::before {
-  content: "ΕΝΕΡΓΕΙΕΣ ΜΕΛΟΥΣ";
+  content: attr(data-label);
   flex: 1 0 100%;
   color: #8a978b;
   font-size: 9px;

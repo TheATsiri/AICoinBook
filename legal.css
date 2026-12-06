@@ -1,0 +1,70 @@
+.site-information-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem 1rem;
+  margin-block: 1rem;
+  font-size: .875rem;
+}
+
+.site-information-links a,
+.site-information-page a {
+  color: #205a42;
+  text-underline-offset: .2em;
+}
+
+.site-information-page {
+  margin: 0;
+  color: #202a24;
+  background: #f6f7f4;
+  font: 1rem/1.65 system-ui, sans-serif;
+}
+
+.site-information-page header,
+.site-information-page main {
+  width: min(100% - 2rem, 50rem);
+  margin-inline: auto;
+}
+
+.site-information-page header {
+  padding-block: 1.5rem;
+}
+
+.site-information-page header nav {
+  justify-content: flex-start;
+}
+
+.site-information-page section {
+  margin-block: 0 1.5rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #e0e6df;
+  border-radius: 1rem;
+  background: #fff;
+  scroll-margin-block-start: 1rem;
+}
+
+.site-information-page h1,
+.site-information-page h2 {
+  line-height: 1.25;
+}
+
+.site-information-page h2 {
+  margin-block-start: 0;
+}
+
+.site-information-page h3 {
+  margin-block: 1.4rem .4rem;
+}
+
+.site-information-page p,
+.site-information-page ul {
+  margin-block: .5rem 1rem;
+}
+
+.site-information-page li + li {
+  margin-block-start: .45rem;
+}
+
+.site-information-page a {
+  overflow-wrap: anywhere;
+}
